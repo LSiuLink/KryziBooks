@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101725" />
+    <meta
+      name="description"
+      content="KryziBooks — một thế giới sách đang chờ bạn."
+    />
+    <title>KryziBooks</title>
+    <style id="startup-styles">
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #101725;
+        color: #f7f4ed;
+        font-family: sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .welcome-screen {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      .welcome-button {
+        min-height: 44px;
+        padding: 10px 14px;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: 16px sans-serif;
+      }
+    </style>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="responsive.css" />
+    <script defer src="src/wheel.js"></script>
+    <script defer src="src/icons.js"></script>
+    <script defer src="src/app.js"></script>
+    <script defer src="src/main.js"></script>
+  </head>
+  <body>
+    <section id="welcome-screen" class="welcome-screen" aria-label="Chào mừng">
+      <button id="start-intro" class="welcome-button" type="button">
+        Chào mừng
+      </button>
+    </section>
+
+    <section
+      id="splash"
+      class="splash"
+      aria-label="KryziBooks đang khởi động"
+      hidden
+    >
+      <button id="skip-intro" class="skip-intro" type="button">
+        Bỏ qua <span aria-hidden="true">↗</span>
+      </button>
+      <div class="sky" aria-hidden="true">
+        <span class="star star--one">✦</span>
+        <span class="star star--two">✦</span>
+        <span class="star star--three">✧</span>
+        <span class="star star--four">✦</span>
+        <span class="star star--five">✧</span>
+        <span class="star star--six">✦</span>
+        <span class="star star--seven">✧</span>
+        <span class="star star--eight">✦</span>
+        <span class="star star--nine">✧</span>
+        <span class="star star--ten">✦</span>
+        <span class="shooting-star"></span>
+      </div>
+
+      <section class="brand" aria-labelledby="brand-name">
+        <div class="book-mark" aria-hidden="true">
+          <svg viewBox="0 0 96 96" fill="none">
+            <path
+              class="book-shadow"
+              d="M48 27c-12-8-25-8-35-3v43c11-5 23-4 35 4V27Z"
+            />
+            <path
+              class="book-left"
+              d="M48 27c-12-8-25-8-35-3v43c11-5 23-4 35 4V27Z"
+            />
+            <path
+              class="book-right"
+              d="M48 27c12-8 25-8 35-3v43c-11-5-23-4-35 4V27Z"
+            />
+            <path class="book-spine" d="M48 28v43" />
+            <path
+              class="book-line"
+              d="M20 34c8-2 15-1 22 3M20 43c8-2 15-1 22 3M76 34c-8-2-15-1-22 3M76 43c-8-2-15-1-22 3"
+            />
+            <path
+              class="mark-star"
+              d="m70 12 3.4 7.1 7.8 1.1-5.6 5.5 1.3 7.8-6.9-3.7-6.9 3.7 1.3-7.8-5.6-5.5 7.8-1.1L70 12Z"
+            />
+          </svg>
+        </div>
+
+        <p class="eyebrow">MỞ CÁNH CỬA TRI THỨC</p>
+        <h1 id="brand-name" class="wordmark">
+          <span>Kryzi</span><span class="wordmark-light">Books</span>
+        </h1>
+        <p class="tagline">Mỗi trang sách, một hành trình.</p>
+        <div class="loading" role="status" aria-live="polite">
+          <span class="loading-dots" aria-hidden="true"
+            ><i></i><i></i><i></i
+          ></span>
+          <span>Đang mở thư viện</span>
+        </div>
+      </section>
+
+      <p class="footer-note">YOUR NEXT CHAPTER STARTS HERE</p>
+    </section>
+
+    <main id="app" class="app-shell" hidden>
+      <header class="app-header">
+        <a
+          class="mini-brand"
+          href="#home"
+          aria-label="KryziBooks — trang chính"
+        >
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path
+              d="M16 8C11 5 6 5 3 7v19c4-2 8-1 13 2 5-3 9-4 13-2V7c-3-2-8-2-13 1Zm0 0v20"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>Kryzi<span>Books</span></span>
+        </a>
+        <span class="edition-label"
+          >MỘT VŨ TRỤ TÒ MÒ <i aria-hidden="true"></i
+        ></span>
+      </header>
+
+      <section id="home-screen" aria-labelledby="home-title">
+        <div class="home-intro">
+          <p class="section-kicker">
+            <span aria-hidden="true">✦</span> KHÁM PHÁ THEO CÁCH CỦA BẠN
+          </p>
+          <h1 id="home-title" tabindex="-1">Bạn muốn gì?</h1>
+          <p>Đi theo điều khiến bạn tò mò.</p>
+        </div>
+
+        <div class="selector-section">
+          <div class="fan-caption">
+            <span>CHỌN MỘT THẾ GIỚI</span><span id="fan-position">01 / 07</span>
+          </div>
+          <div
+            id="wheel"
+            class="fan"
+            role="group"
+            tabindex="0"
+            aria-label="Vòng chọn nội dung"
+            aria-describedby="wheel-help"
+          >
+            <div class="fan-grid" aria-hidden="true"></div>
+            <div class="fan-arc fan-arc--outer" aria-hidden="true"></div>
+            <div class="fan-arc fan-arc--inner" aria-hidden="true"></div>
+            <div class="fan-ticks" aria-hidden="true"></div>
+            <div class="fan-beam" aria-hidden="true"></div>
+            <div id="fan-items" class="fan-items"></div>
+            <div class="fan-hub" aria-hidden="true"><span>✦</span><i></i></div>
+            <div class="fan-marker" aria-hidden="true"></div>
+          </div>
+
+          <div class="selected-controls">
+            <button
+              id="previous"
+              class="round-button previous"
+              type="button"
+              aria-label="Nội dung trước"
+            >
+              <span data-icon="chevron"></span>
+            </button>
+            <div id="rotation-track" class="rotation-track">
+              <span class="rail-label" aria-hidden="true">KÉO ĐỂ XOAY</span>
+              <button
+                id="rotation-handle"
+                class="rotation-handle"
+                type="button"
+                role="slider"
+                aria-label="Trượt ngang để xoay vòng chọn"
+                aria-orientation="horizontal"
+                aria-valuemin="0"
+                aria-valuemax="6"
+                aria-valuenow="0"
+                aria-valuetext="AI, 1 trên 7"
+                aria-describedby="wheel-help"
+              >
+                <svg viewBox="0 0 32 20" fill="none" aria-hidden="true">
+                  <path d="m10 4-6 6 6 6M4 10h24m-6-6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+            <button
+              id="next"
+              class="round-button"
+              type="button"
+              aria-label="Nội dung tiếp theo"
+            >
+              <span data-icon="chevron"></span>
+            </button>
+          </div>
+
+          <button
+            id="preview"
+            class="topic-preview"
+            type="button"
+            aria-describedby="preview-help"
+          >
+            <span id="selected-kicker" class="topic-kicker"></span>
+            <span id="selected-name" class="selected-name">AI</span>
+            <span id="selected-description" class="selected-description"></span>
+            <span class="explore-label"
+              ><span id="explore-text">Khám phá ngay</span
+              ><span data-icon="arrow"></span
+            ></span>
+          </button>
+
+          <div id="topic-dots" class="topic-dots" aria-hidden="true"></div>
+          <p id="wheel-help" class="gesture-help">
+            <span aria-hidden="true">↔</span> Trượt nút để xoay · Chạm chủ đề để
+            mở
+          </p>
+          <p id="preview-help" class="preview-help">
+            Kéo qua lại trên rãnh ngang để chọn chủ đề.
+          </p>
+          <p
+            id="selection-status"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+        </div>
+      </section>
+
+      <section
+        id="topic-screen"
+        class="topic-screen"
+        aria-labelledby="topic-title"
+        hidden
+      >
+        <button id="back" class="back-button" type="button">
+          <span data-icon="arrow"></span> Quay lại vòng chọn
+        </button>
+        <div id="topic-emblem" class="topic-emblem" aria-hidden="true"></div>
+        <p id="topic-kicker" class="section-kicker"></p>
+        <h1 id="topic-title" tabindex="-1"></h1>
+        <p id="topic-description" class="topic-description"></p>
+        <div class="empty-state">
+          <span class="empty-line" aria-hidden="true"></span>
+          <p>Một chương mới đang được viết.</p>
+          <span
+            >Nội dung cho chủ đề này đang được chuẩn bị.<br />Bạn có thể quay
+            lại để khám phá các chủ đề khác.</span
+          >
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>KRYZIBOOKS</span
+        ><span>MỞ MỘT CHƯƠNG MỚI <span aria-hidden="true">↗</span></span>
+      </footer>
+    </main>
+
+    <p id="startup-error" class="startup-error" role="alert" hidden>
+      Chưa mở được vòng chọn. <a href="">Tải lại trang</a> để thử lại.
+    </p>
+    <noscript
+      ><p class="startup-error">
+        Bật JavaScript trong trình duyệt để sử dụng vòng chọn nội dung.
+      </p></noscript
+    >
+  </body>
+</html>
