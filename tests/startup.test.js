@@ -57,6 +57,7 @@ test("startup failure replaces the splash with a visible retry message", async (
     { filename: mainPath },
   );
   assert.equal(window.document.querySelector("#splash").hidden, true);
+  assert.equal(window.document.querySelector("#welcome-screen").hidden, true);
   assert.equal(window.document.querySelector("#app").hidden, true);
   assert.equal(window.document.querySelector("#startup-error").hidden, false);
   assert.ok(window.document.querySelector("#startup-error a"));
@@ -70,7 +71,7 @@ test("all topic artwork is static SVG and unknown icon names fail explicitly", (
   assert.throws(() => globalThis.KryziIcons.icon("unknown-icon"), RangeError);
 });
 
-test("reduced-motion users reach the selector without waiting for the intro", async (t) => {
+test("reduced motion waits for welcome activation, then skips the animated intro", async (t) => {
   const window = new Window({ url: "https://kryzi.test/" });
   t.after(async () => {
     await window.happyDOM.abort();
@@ -79,6 +80,9 @@ test("reduced-motion users reach the selector without waiting for the intro", as
   window.matchMedia = () => ({ matches: true });
   const app = globalThis.KryziApp.mount(window.document, { splashMs: 60000 });
   t.after(() => app.destroy());
+  await new Promise((resolve) => window.setTimeout(resolve, 5));
+  assert.equal(window.document.querySelector("#app").hidden, true);
+  window.document.querySelector("#start-intro").click();
   await new Promise((resolve) => window.setTimeout(resolve, 5));
   assert.equal(window.document.querySelector("#splash").hidden, true);
   assert.equal(window.document.querySelector("#home-screen").hidden, false);

@@ -20,6 +20,7 @@ async function setup(t, hash = "", options = {}) {
     ...options,
   });
   t.after(() => app.destroy());
+  window.document.querySelector("#start-intro")?.click();
   await new Promise((resolve) => window.setTimeout(resolve, 5));
   return { window, document: window.document, app };
 }
@@ -251,6 +252,7 @@ test("destroy and remount leave exactly one set of controls and no active drag",
   app.destroy();
   const remounted = globalThis.KryziApp.mount(document, { splashMs: 0 });
   t.after(() => remounted.destroy());
+  document.querySelector("#start-intro")?.click();
   await new Promise((resolve) => window.setTimeout(resolve, 5));
   assert.equal(document.querySelectorAll(".fan-item").length, 7);
   assert.equal(document.querySelectorAll("#topic-dots span").length, 7);
