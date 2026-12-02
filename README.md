@@ -41,9 +41,11 @@ cuộn dọc; bố cục dùng chiều cao viewport và chia hai cột khi đi�
 node --test tests/*.test.js
 ```
 
-28 kiểm thử DOM với đồng hồ/rAF giả lập xác nhận splash → welcome → bộ thẻ,
+29 kiểm thử DOM với đồng hồ/rAF giả lập xác nhận splash → welcome → bộ thẻ,
 bố cục chéo và kích thước thẻ, kéo lên/xuống, vuốt nhanh, reduced-motion, bàn
-phím, điều hướng, quay lại, Coming soon và các trường hợp hủy thao tác. Kiểm thử
+phím, điều hướng, quay lại, Coming soon và các trường hợp hủy thao tác. Các test
+hồi quy kiểm tra chạm ngay sau khi kéo, focus trở về thẻ đang chọn và đổi lịch sử
+trình duyệt giữa hiệu ứng quay lại. Kiểm thử
 dùng `happy-dom`, không thay thế kiểm tra render và pointer capture thật trên
 điện thoại. Chi tiết RED/GREEN và giới hạn: `docs/diagonal-card-deck.tdd.md`.
 

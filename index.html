@@ -1366,8 +1366,7 @@
           DRAG_THRESHOLD_PX = 6,
           COMMIT_DISTANCE_PX = 60,
           MAX_FLICK_SPEED = 12,
-          FLICK_WINDOW_MS = 120,
-          CLICK_SUPPRESSION_MS = 450;
+          FLICK_WINDOW_MS = 120;
         let mode = "splash",
           raw = 0,
           selected = -1,
@@ -1377,7 +1376,8 @@
           snapGoal = 0,
           snapDelta = 0,
           snapStartedAt = 0;
-        let clickBlockedUntil = 0;
+        let suppressedGestureClick = null,
+          suppressedClickTimer = 0;
         let revealTimer = 0,
           toastTimer = 0,
           pendingOpen = null,
@@ -1399,10 +1399,6 @@
           label.textContent = t.name;
           button.append(label);
           button.addEventListener("click", (event) => {
-            if (performance.now() < clickBlockedUntil) {
-              event.preventDefault();
-              return;
-            }
             if (drag) return;
             if (mode === "home") open(i);
           });
@@ -1565,6 +1561,28 @@
           announceSelection();
         }
 
+        function markGestureClick(pointerId) {
+          clearTimeout(suppressedClickTimer);
+          suppressedGestureClick = pointerId;
+          suppressedClickTimer = setTimeout(() => {
+            suppressedGestureClick = null;
+            suppressedClickTimer = 0;
+          }, 0);
+        }
+
+        function consumeGestureClick(event) {
+          if (
+            suppressedGestureClick === null ||
+            event.detail === 0 ||
+            event.pointerId !== suppressedGestureClick
+          )
+            return false;
+          clearTimeout(suppressedClickTimer);
+          suppressedClickTimer = 0;
+          suppressedGestureClick = null;
+          return true;
+        }
+
         function beginCardDrag(event) {
           if (
             mode !== "home" ||
@@ -1576,7 +1594,6 @@
           const card = event.target.closest?.(".card");
           if (!card) return;
           cancelSnap();
-          clickBlockedUntil = 0;
           drag = {
             pointer: event.pointerId,
             startY: event.clientY,
@@ -1631,11 +1648,11 @@
             stage.releasePointerCapture(finished.pointer);
           }
           if (!finished.moved) return;
-          clickBlockedUntil = performance.now() + CLICK_SUPPRESSION_MS;
           if (cancelled) {
             snapTo(Math.round(finished.startRaw));
             return;
           }
+          if (event?.type === "pointerup") markGestureClick(finished.pointer);
           const flick =
             finished.samples >= 2 &&
             performance.now() - finished.lastTime < FLICK_WINDOW_MS &&
@@ -1719,12 +1736,16 @@
         stage.addEventListener("lostpointercapture", (event) => {
           if (event.target === stage) endCardDrag(event, true);
         });
-        stage.addEventListener("click", (event) => {
-          if (performance.now() < clickBlockedUntil) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        });
+        stage.addEventListener(
+          "click",
+          (event) => {
+            if (consumeGestureClick(event)) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          },
+          { capture: true },
+        );
         stage.addEventListener("keydown", (event) => {
           const directions = {
             ArrowUp: -1,
@@ -1802,32 +1823,33 @@
           );
         }
 
+        function completeReturn() {
+          clearTimeout(routeTimer);
+          routeTimer = 0;
+          topicView.hidden = true;
+          home.hidden = false;
+          app.classList.remove("has-cards", "leaving");
+          void app.offsetWidth;
+          slots.forEach((el, i) =>
+            el.style.setProperty(
+              "--delay",
+              (reduce ? 0 : Math.abs(i - selected) * 55) + "ms",
+            ),
+          );
+          app.classList.add("has-cards");
+          mode = "home";
+          render();
+          document.title = "KryziBooks · Bạn muốn gì?";
+          activeCard().focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+        }
+
         function returnHome() {
           if (mode !== "topic") return;
           mode = "returning";
           topicView.classList.remove("topic-enter");
           topicView.classList.add("topic-exit");
-          routeTimer = setTimeout(
-            () => {
-              topicView.hidden = true;
-              home.hidden = false;
-              app.classList.remove("has-cards", "leaving");
-              void app.offsetWidth;
-              slots.forEach((el, i) =>
-                el.style.setProperty(
-                  "--delay",
-                  (reduce ? 0 : Math.abs(i - selected) * 55) + "ms",
-                ),
-              );
-              app.classList.add("has-cards");
-              mode = "home";
-              render();
-              document.title = "KryziBooks · Bạn muốn gì?";
-              $("hub").focus({ preventScroll: true });
-              window.scrollTo(0, 0);
-            },
-            reduce ? 5 : 380,
-          );
+          routeTimer = setTimeout(completeReturn, reduce ? 5 : 380);
         }
 
         $("back").addEventListener("click", () => {
@@ -1843,6 +1865,14 @@
         });
         window.addEventListener("popstate", () => {
           clearTimeout(routeTimer);
+          if (mode === "returning") {
+            const index = topics.findIndex(
+              (topic) => "#" + topic.id === location.hash,
+            );
+            completeReturn();
+            if (index >= 0 && index < 6) open(index, false);
+            return;
+          }
           if (mode === "opening") {
             app.classList.remove("leaving");
             mode = "home";

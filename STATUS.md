@@ -20,14 +20,15 @@ Nguồn gốc và cách đối chiếu bản nền nằm trong
    nhãn lựa chọn, toast Coming soon và thao tác bàn phím; không còn vòng xoay hay
    thanh tốc độ. Reduced-motion snap ngay, không chạy animation frame.
 4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại bộ thẻ.
-   Nội dung bên trong đang được chuẩn bị.
+   Focus trở về thẻ đang chọn; đổi lịch sử trình duyệt trong lúc quay lại vẫn
+   hoàn tất chuyển màn hình. Nội dung bên trong đang được chuẩn bị.
 
 Chủ đề: **AI · Code · Game · Education · Music · Ẩm thực · Coming soon**.
 Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
 
 ## Kiểm tra đã thực hiện
 
-- `node --test tests/*.test.js`: 28/28 PASS trong lần chạy gần nhất.
+- `node --test tests/*.test.js`: 29/29 PASS trong lần chạy gần nhất.
   - File không tải CSS/JS/font bên ngoài.
   - Splash tự chuyển tới welcome có đồ họa ở cả hai chế độ chuyển động.
   - Splash và welcome đồ họa còn nguyên; chỉ hub mở bộ thẻ, không nhảy thẳng
@@ -37,12 +38,17 @@ Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
     reduced-motion không tạo animation frame và drag không gây click nhầm.
   - Nút trước/sau, phím mũi tên, dấu chấm, bộ đếm, chọn mục, routing/quay lại và
     Coming soon giữ nguyên.
+  - Chỉ chặn click của thao tác kéo vừa kết thúc; chạm tiếp vẫn mở được chủ đề.
+    Quay lại đưa focus về thẻ đang chọn; `popstate` giữa hiệu ứng quay lại không
+    làm kẹt màn hình.
   - Hủy bằng pointercancel/blur/ẩn cửa sổ/resize không để lại animation; bố cục
     ngắn vẫn giữ khoảng cách header theo CSS contract.
   - CSS/viewport contracts: minimum-scale=1, không chặn zoom vào, khóa overflow.
   - Kiểm tra geometry ở stage cao 130/200/310px để xác nhận thẻ giữa vừa vùng hiển thị.
 - RED checkpoint cho bộ thẻ: `4615ab2`; test hình học thất bại với bộ chọn cũ
   (thẻ đang chọn lệch tâm). GREEN evidence: `docs/diagonal-card-deck.tdd.md`.
+- RED checkpoint hồi quy: `b150dcf`; test chạm ngay sau khi kéo thất bại trước
+  bản sửa. Bộ test sau sửa đạt 29/29; xem chi tiết và giới hạn trong TDD evidence.
 
 Kiểm thử DOM không thay thế việc xem render thật trên điện thoại.
 
