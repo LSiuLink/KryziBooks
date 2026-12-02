@@ -5,14 +5,16 @@ import { Window } from "happy-dom";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-function setup(t) {
-  const window = new Window({ width: 375, height: 667 });
+function setup(t, { width = 375, height = 667 } = {}) {
+  const window = new Window({ width, height });
   t.after(async () => window.happyDOM.abort());
   window.document.write(read("../index.html"));
   const styles = window.document.createElement("style");
   // Load local rules only; font downloads cannot affect this CSS contract.
   styles.textContent =
-    read("../styles.css").replace(/^@import[^;]+;/, "") + read("../home.css");
+    read("../styles.css").replace(/^@import[^;]+;/, "") +
+    read("../home.css") +
+    read("../responsive.css");
   window.document.head.append(styles);
   return { window, document: window.document };
 }
@@ -60,3 +62,35 @@ test("the horizontal slider has a rectangular handle and disables easing while d
   track.classList.add("is-dragging");
   assert.equal(window.getComputedStyle(handle).transition, "none");
 });
+
+for (const [width, height] of [
+  [667, 375],
+  [568, 320],
+  [844, 390],
+]) {
+  test(`landscape ${width}x${height} uses two columns and keeps primary controls visible`, (t) => {
+    const { window, document } = setup(t, { width, height });
+    document.querySelector("#app").hidden = false;
+    document.querySelector("#welcome-screen").hidden = true;
+    const selector = window.getComputedStyle(
+      document.querySelector(".selector-section"),
+    );
+    const shell = window.getComputedStyle(document.querySelector("#app"));
+    assert.equal(selector.display, "grid");
+    assert.equal(
+      selector.gridTemplateColumns,
+      "minmax(0, 1.1fr) minmax(0, 1fr)",
+    );
+    assert.equal(shell.height, `${height}px`);
+    for (const id of ["rotation-handle", "preview", "previous", "next"]) {
+      assert.notEqual(
+        window.getComputedStyle(document.getElementById(id)).display,
+        "none",
+      );
+    }
+    assert.equal(
+      window.getComputedStyle(document.querySelector(".app-footer")).display,
+      "none",
+    );
+  });
+}

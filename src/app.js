@@ -8,6 +8,9 @@
       wrapIndex,
       startDrag,
       moveDrag,
+      railProgress,
+      startRailDrag,
+      moveRailDrag,
       finishDrag,
       topicFromHash,
     } = globalThis.KryziWheel;
@@ -19,11 +22,14 @@
       return element;
     };
     const app = get("app");
+    const welcome = get("welcome-screen");
     const splash = get("splash");
     const home = get("home-screen");
     const topicScreen = get("topic-screen");
     const wheel = get("wheel");
     const preview = get("preview");
+    const track = get("rotation-track");
+    const handle = get("rotation-handle");
     const reducedMotion = win.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -31,9 +37,14 @@
     let gesture = null;
     let suppressClick = false;
     let ready = false;
+    let introStarted = false;
     let destroyed = false;
     const removers = [];
     const timers = new Set();
+
+    welcome.hidden = false;
+    splash.hidden = true;
+    app.hidden = true;
 
     function listen(target, event, handler) {
       target.addEventListener(event, handler);
@@ -89,8 +100,36 @@
       element.innerHTML = icon(element.dataset.icon);
     });
 
+    function railTravel() {
+      const inset = parseFloat(win.getComputedStyle(track).paddingLeft) || 4;
+      return Math.max(
+        0,
+        track.getBoundingClientRect().width -
+          handle.getBoundingClientRect().width -
+          inset * 2,
+      );
+    }
+
     function positionItems(offset) {
-      const width = wheel.getBoundingClientRect().width || 342;
+      const bounds = wheel.getBoundingClientRect();
+      const width = bounds.width || 342;
+      const tileHeight =
+        Math.max(...buttons.map((button) => button.offsetHeight)) || 82;
+      const radius = Math.max(
+        0,
+        Math.min(
+          width * 0.39,
+          (bounds.height || width / 1.55) - tileHeight / 2 - 12,
+        ),
+      );
+      wheel.dataset.offset = String(offset);
+      // The fan can wrap; the bounded rail must follow that wrapped endpoint.
+      const handleOffset =
+        offset < 0 || offset > TOPICS.length - 1 ? wrapIndex(offset) : offset;
+      track.style.setProperty(
+        "--handle-x",
+        `${railProgress(handleOffset) * railTravel()}px`,
+      );
       buttons.forEach((button, index) => {
         const relative =
           ((index - offset + TOPICS.length * 100 + TOPICS.length / 2) %
@@ -98,8 +137,8 @@
           TOPICS.length / 2;
         const angle = (relative * 34 * Math.PI) / 180;
         const visible = Math.abs(relative) < 2.65;
-        button.style.setProperty("--x", `${Math.sin(angle) * width * 0.39}px`);
-        button.style.setProperty("--y", `${-Math.cos(angle) * width * 0.39}px`);
+        button.style.setProperty("--x", `${Math.sin(angle) * radius}px`);
+        button.style.setProperty("--y", `${-Math.cos(angle) * radius}px`);
         button.style.setProperty("--tilt", `${relative * 12}deg`);
         button.style.setProperty("--visibility", visible ? "1" : "0");
         button.style.visibility = visible ? "visible" : "hidden";
@@ -111,6 +150,11 @@
     function updateSelection(index, { animatePreview = false } = {}) {
       selected = wrapIndex(index);
       const topic = TOPICS[selected];
+      handle.setAttribute("aria-valuenow", String(selected));
+      handle.setAttribute(
+        "aria-valuetext",
+        `${topic.label}, ${selected + 1} trên ${TOPICS.length}`,
+      );
       app.style.setProperty("--accent", topic.accent);
       get("selected-name").textContent = topic.label;
       get("selected-kicker").textContent = topic.subtitle;
@@ -138,6 +182,7 @@
 
     function browse(delta) {
       if (!ready || destroyed || home.hidden) return;
+      cancelActiveGesture();
       updateSelection(selected + delta, { animatePreview: true });
       positionItems(selected);
     }
@@ -146,7 +191,10 @@
       const current = gesture;
       gesture = null;
       wheel.classList.remove("is-dragging");
+      track.classList.remove("is-dragging");
       if (!current) return;
+      updateSelection(current.drag.startIndex);
+      positionItems(current.drag.startIndex);
       suppressClick = true;
       if (current.surface.hasPointerCapture?.(current.pointerId)) {
         current.surface.releasePointerCapture(current.pointerId);
@@ -194,13 +242,25 @@
     }
 
     function finishIntro() {
-      if (ready || destroyed) return;
+      if (!introStarted || ready || destroyed) return;
       ready = true;
+      timers.forEach((timer) => win.clearTimeout(timer));
+      timers.clear();
       splash.hidden = true;
       app.hidden = false;
+      animate(app, "screen-enter");
       showRoute(false);
       const heading = get(topicScreen.hidden ? "home-title" : "topic-title");
       heading.focus({ preventScroll: true });
+    }
+
+    function startIntro() {
+      if (introStarted || destroyed) return;
+      introStarted = true;
+      welcome.hidden = true;
+      splash.hidden = false;
+      get("skip-intro").focus({ preventScroll: true });
+      later(finishIntro, reducedMotion ? 0 : splashMs);
     }
 
     function consumeClick(event) {
@@ -213,7 +273,7 @@
       return false;
     }
 
-    function beginGesture(event, surface, browseOnly) {
+    function beginGesture(event, surface, browseOnly, rail = false) {
       if (
         !ready ||
         destroyed ||
@@ -223,27 +283,43 @@
         home.hidden
       )
         return;
+      const travel = rail ? railTravel() : 0;
+      if (rail && travel <= 0) return;
       suppressClick = false;
       gesture = {
         pointerId: event.pointerId,
         surface,
         browseOnly,
+        rail,
         captured: false,
-        drag: startDrag(selected, event.clientX),
+        drag: rail
+          ? startRailDrag(selected, event.clientX, travel)
+          : startDrag(selected, event.clientX),
       };
+      if (rail) {
+        surface.setPointerCapture?.(event.pointerId);
+        gesture = { ...gesture, captured: true };
+      }
+    }
+
+    function movedGesture(current, x) {
+      return current.rail
+        ? moveRailDrag(current.drag, x)
+        : moveDrag(current.drag, x);
     }
 
     function moveGesture(event) {
       if (!gesture || gesture.pointerId !== event.pointerId) return;
-      const drag = moveDrag(gesture.drag, event.clientX);
+      const drag = movedGesture(gesture, event.clientX);
       gesture = { ...gesture, drag };
-      if (drag.maxDistance < DRAG_THRESHOLD) return;
+      if (drag.maxDistance < (gesture.rail ? 1 : DRAG_THRESHOLD)) return;
       // Capturing the parent on pointerdown would steal a tile's plain click.
       if (!gesture.captured) {
         gesture.surface.setPointerCapture?.(event.pointerId);
         gesture = { ...gesture, captured: true };
       }
       wheel.classList.add("is-dragging");
+      track.classList.add("is-dragging");
       const next = wrapIndex(drag.offset);
       if (selected !== next) updateSelection(next);
       positionItems(drag.offset);
@@ -253,10 +329,12 @@
       if (!gesture || gesture.pointerId !== event.pointerId) return;
       const current = gesture;
       gesture = null;
-      const drag = moveDrag(current.drag, event.clientX);
+      const drag = movedGesture(current, event.clientX);
       const result = finishDrag(drag, cancelled);
-      suppressClick = drag.maxDistance >= DRAG_THRESHOLD || cancelled;
+      suppressClick =
+        !current.rail && (drag.maxDistance >= DRAG_THRESHOLD || cancelled);
       wheel.classList.remove("is-dragging");
+      track.classList.remove("is-dragging");
       if (current.surface.hasPointerCapture?.(event.pointerId)) {
         current.surface.releasePointerCapture(event.pointerId);
       }
@@ -269,10 +347,13 @@
     listen(preview, "pointerdown", (event) =>
       beginGesture(event, preview, true),
     );
+    listen(handle, "pointerdown", (event) =>
+      beginGesture(event, handle, true, true),
+    );
     listen(win, "pointermove", moveGesture);
     listen(win, "pointerup", (event) => endGesture(event));
     listen(win, "pointercancel", (event) => endGesture(event, true));
-    [wheel, preview].forEach((surface) => {
+    [wheel, preview, handle].forEach((surface) => {
       listen(surface, "lostpointercapture", (event) => {
         // Touch implicitly captures the pressed child first. Transferring that
         // capture to this surface is expected; only this surface losing it cancels.
@@ -289,6 +370,32 @@
     });
     listen(get("next"), "click", () => browse(1));
     listen(get("previous"), "click", () => browse(-1));
+    listen(handle, "keydown", (event) => {
+      if (!ready || destroyed || home.hidden) return;
+      const deltas = {
+        ArrowRight: 1,
+        ArrowLeft: -1,
+        ArrowUp: 1,
+        ArrowDown: -1,
+      };
+      let next;
+      if (Object.hasOwn(deltas, event.key)) next = selected + deltas[event.key];
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = TOPICS.length - 1;
+      else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        const displayed = selected;
+        cancelActiveGesture();
+        openTopic(displayed);
+        return;
+      } else return;
+      event.preventDefault();
+      cancelActiveGesture();
+      updateSelection(Math.max(0, Math.min(TOPICS.length - 1, next)), {
+        animatePreview: true,
+      });
+      positionItems(selected);
+    });
     listen(wheel, "keydown", (event) => {
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
@@ -307,11 +414,18 @@
       showRoute();
     });
     listen(get("skip-intro"), "click", finishIntro);
+    listen(get("start-intro"), "click", startIntro);
     listen(win, "hashchange", () => showRoute());
     listen(win, "popstate", () => showRoute());
-    listen(win, "resize", () => positionItems(selected));
+    listen(win, "blur", cancelActiveGesture);
+    listen(doc, "visibilitychange", () => {
+      if (doc.hidden) cancelActiveGesture();
+    });
+    listen(win, "resize", () => {
+      cancelActiveGesture();
+      positionItems(selected);
+    });
     updateSelection(0);
-    later(finishIntro, reducedMotion ? 0 : splashMs);
 
     return Object.freeze({
       destroy() {

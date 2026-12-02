@@ -356,6 +356,7 @@ test("a short fan bounds its radius so the selected tile fits vertically", async
   wheel.getBoundingClientRect = () => ({ width: 432, height: 164 });
   for (const tile of wheel.querySelectorAll(".fan-item")) {
     tile.getBoundingClientRect = () => ({ width: 70, height: 82 });
+    Object.defineProperty(tile, "offsetHeight", { value: 82 });
   }
   window.dispatchEvent(new window.Event("resize"));
   const selected = wheel.querySelector('[aria-current="true"]');

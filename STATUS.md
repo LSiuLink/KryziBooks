@@ -6,6 +6,11 @@
 - Lưu tiến trình theo mốc lên repo public `LSiuLink/KryziBooks`.
 - Splash hiện KryziBooks cùng ngôi sao/không gian gợi cảm hứng Among Us;
   tự tạo SVG và chuyển động.
+- Phản hồi ngày 2026-12-02: mở đầu chỉ có nút chữ “Chào mừng” nhỏ, không viền,
+  ở giữa. Chạm nút mới bắt đầu animation giới thiệu và mở giao diện.
+- Màn hình không cuộn dọc; viewport tối thiểu 1× và vẫn cho phóng to.
+- Thêm nút kéo chữ nhật trong rãnh ngang kiểu mở khóa iPhone cũ; vị trí trong rãnh
+  và góc xoay dùng cùng một offset liên tục, không dùng bước kéo cố định 68 px.
 - Trang chính hỏi **“Bạn muốn gì?”** và có nửa vòng cung dạng cánh quạt.
   Thiết kế riêng, không dùng artwork/logo Omnitrix.
 - Mục chọn: AI, Code, Game, Education, Music, Ẩm thực, Coming soon.
@@ -14,7 +19,10 @@
 
 ## Đã có
 
-- Splash tự chuyển trang sau 4,8 giây; nút bỏ qua; reduced-motion vào ngay.
+- Welcome chờ thao tác người dùng. Sau khi chạm, splash chuyển trang sau 4,8 giây,
+  có nút bỏ qua; reduced-motion vào ngay sau thao tác welcome.
+- Nút chữ nhật có vai trò slider và ARIA, kéo ngang có giới hạn hai đầu, buông để
+  chốt chủ đề rồi chạm phần giới thiệu để mở. Home/End và mũi tên hoạt động.
 - Vòng cung xoay liên tục theo ngón tay, chọn mục gần nhất khi buông.
 - Mỗi mục có icon SVG riêng, màu nhấn, mô tả và chỉ báo vị trí.
 - Nút trước/sau, phím mũi tên, Enter/Space, focus rõ ràng, live region.
@@ -27,18 +35,25 @@
 
 ## Kiểm tra đã thực hiện
 
-- `pnpm run test:coverage`: 33/33 PASS; lines 100%, branches 95,52%, functions 94,74%.
+- `pnpm run test:coverage`: 61/61 PASS sau welcome, rãnh kéo và sửa từ review;
+  lines 100%, branches 96,84%, functions 98,53%.
 - `pnpm run format:check`: PASS. `git diff --check`: PASS.
 - `pnpm audit --audit-level high`: không tìm thấy lỗ hổng đã biết.
 - Có kiểm thử lỗi khởi động, reduced motion, focus/route, gesture và remount.
 - Chi tiết RED/GREEN trong `docs/selector.tdd.md`; RED checkpoint `e8ed732`.
+- Welcome/rail: RED checkpoint `db82669` (31 pass, 12 fail), mô tả tại
+  `docs/welcome-rail.tdd.md`. Các test cũ vẫn được chạy.
+- Review bổ sung: checkpoint `0ece094`; sửa vòng nối, Enter/Space khi giữ nút,
+  blur/visibilitychange, pointer capture và bán kính theo chiều cao. Có CSS
+  contracts cho bố cục ngang hai cột, chưa có screenshot/render thực tế.
 
 ## Giới hạn / việc chưa xác nhận
 
 - Browser của harness chưa kết nối. Chưa có screenshot, kiểm tra render trên
   điện thoại/desktop, đo hiệu năng hoặc kiểm tra pointer capture native bằng E2E.
   DOM test không thay thế các bước này. Gate hình ảnh hiện chưa đạt vì thiếu bằng chứng render.
-- Cần người dùng xem cảm giác kéo và độ mượt qua preview; chưa chốt thiết kế cuối.
+- Cần người dùng xem cảm giác kéo, tỉ lệ tốc độ mới, render/scroll/zoom trên thiết
+  bị qua preview; chưa chốt thiết kế cuối. DOM tests không xác nhận bố cục thật.
 - Nội dung thật trong mỗi mục chưa xây. Chưa có backend, đăng nhập, APK, Pages.
 - Google Fonts cần mạng; offline dùng font dự phòng.
 - CSS phủ vùng viewport được cấp; khung chat, thanh browser và fullscreen hệ thống

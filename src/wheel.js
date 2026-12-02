@@ -106,6 +106,28 @@
     };
   }
 
+  function railProgress(offset) {
+    return Math.min(1, Math.max(0, finite(offset) / (TOPICS.length - 1)));
+  }
+
+  function startRailDrag(index, x, travel) {
+    if (finite(travel) <= 0)
+      throw new RangeError("Rail travel must be positive");
+    return { ...startDrag(index, x), travel };
+  }
+
+  function moveRailDrag(drag, x) {
+    const distance = finite(x) - drag.startX;
+    const offset =
+      drag.startIndex + (distance / drag.travel) * (TOPICS.length - 1);
+    return {
+      ...drag,
+      currentX: x,
+      offset: railProgress(offset) * (TOPICS.length - 1),
+      maxDistance: Math.max(drag.maxDistance, Math.abs(distance)),
+    };
+  }
+
   function finishDrag(drag, cancelled = false) {
     const shouldOpen =
       !cancelled && Math.abs(drag.startX - drag.currentX) >= DRAG_THRESHOLD;
@@ -127,6 +149,9 @@
     wrapIndex,
     startDrag,
     moveDrag,
+    railProgress,
+    startRailDrag,
+    moveRailDrag,
     finishDrag,
     topicFromHash,
   });

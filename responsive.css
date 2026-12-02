@@ -1,0 +1,127 @@
+/* Fit short viewports without hiding the selector or its navigation. */
+@media (max-height: 620px) {
+  .home-intro > p:last-child,
+  .gesture-help {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .app-shell {
+    width: min(100%, 900px);
+    padding: max(10px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  .app-footer {
+    display: none;
+  }
+  #home-screen {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .home-intro {
+    margin: 4px 0 8px;
+  }
+  .home-intro h1 {
+    font-size: 28px;
+  }
+  .selector-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px 24px;
+    min-height: 0;
+    align-items: center;
+  }
+  .fan-caption {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .fan {
+    grid-area: 2 / 1;
+    height: 100%;
+    min-height: 110px;
+    max-height: 190px;
+    align-self: stretch;
+  }
+  .selected-controls {
+    grid-area: 3 / 1;
+    gap: 6px;
+    margin: 2px 0 0;
+  }
+  .topic-preview {
+    grid-area: 1 / 2 / span 2;
+    padding: 4px 8px;
+    align-self: center;
+  }
+  .topic-dots {
+    grid-area: 3 / 2;
+    margin: 0;
+  }
+  .topic-screen {
+    position: relative;
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: 44px auto auto auto minmax(0, 1fr);
+    column-gap: 20px;
+    align-content: center;
+  }
+  .back-button {
+    grid-area: 1 / 1 / auto / -1;
+    margin: 0;
+  }
+  .topic-emblem {
+    grid-area: 2 / 1 / span 4;
+    align-self: center;
+    margin: 0;
+  }
+  .topic-screen .section-kicker {
+    grid-area: 2 / 2;
+    margin: 6px 0;
+  }
+  .topic-screen h1 {
+    grid-area: 3 / 2;
+  }
+  .topic-description {
+    grid-area: 4 / 2;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .empty-state {
+    grid-area: 5 / 2;
+    margin: 12px 0 0;
+  }
+  .empty-line {
+    display: none;
+  }
+  .empty-state p {
+    margin: 0 0 6px;
+  }
+  .splash {
+    grid-template-rows: 1fr auto;
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .book-mark {
+    width: 64px;
+    margin-bottom: 8px;
+  }
+  .eyebrow {
+    margin-bottom: 6px;
+    font-size: 8px;
+  }
+  .wordmark {
+    font-size: 40px;
+  }
+  .tagline {
+    margin-top: 10px;
+  }
+  .loading {
+    margin-top: 14px;
+  }
+  .footer-note {
+    font-size: 8px;
+  }
+}
