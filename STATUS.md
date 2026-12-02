@@ -2,53 +2,47 @@
 
 ## Bản đang dùng
 
-Giao diện gốc được khôi phục tại commit `640bc8a`, sau đó chỉnh cục bộ theo yêu
-cầu được đính chính ngày 2026-12-02: splash → welcome đồ họa/nút xoay giữa → main;
-thanh gạt xoay đều cùng tốc độ nút giữa, vuốt trực tiếp thẻ có quán tính.
-Giữ artwork, màu sắc, splash và thẻ của bản khôi phục; không thay bằng app trong
-archive. Toàn bộ app nằm trong `index.html`; không cần build hay file từ mạng.
+Giao diện gốc được khôi phục tại commit `640bc8a`, sau đó đổi bộ chọn vòng xoay
+thành bộ thẻ kéo dọc theo yêu cầu ngày 2026-12-02. Luồng splash → welcome đồ họa →
+bộ thẻ được giữ nguyên. Artwork, màu sắc, splash và thẻ của bản khôi phục vẫn còn;
+không dùng app trong archive. Toàn bộ app nằm trong `index.html`, không cần mạng.
 Nguồn gốc và cách đối chiếu bản nền nằm trong
 [`docs/recovered-version.md`](docs/recovered-version.md).
 
 ## Luồng hiện tại
 
 1. **Tải app** — tự chạy splash sách/ngôi sao/KryziBooks; giữ nguyên SVG gốc.
-2. **Chào mừng** — lời chào, đồ họa sách/vòng thiên văn, nút xoay tròn ngay giữa.
-   Chỉ nút tròn kích hoạt main; chạm nền/đợi không tự bỏ qua. Lần giữ/buông đầu
-   không được nhảy thẳng tới trang chủ đề, kể cả giữ lâu hơn animation bung thẻ.
-3. **Vòng chọn** — “Bạn muốn gì?” và thẻ chương đáp xuống. Giữ nút giữa để xoay
-   đều, buông để mở chương ở những lần sau. Thanh gạt chữ nhật điều khiển hướng,
-   dùng chung tốc độ `.92` khoảng chương/giây với nút giữa, không tỷ lệ theo quãng
-   hay vận tốc ngón tay; giữ mép vẫn xoay, buông dừng không tự mở.
-   Muốn nhanh/chậm theo tay: giữ trên thẻ rồi vuốt; có vận tốc và ma sát giảm dần,
-   chống click nhầm sau vuốt. Reduced-motion vẫn kéo trực tiếp nhưng không trôi.
-4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại vòng chọn.
+2. **Chào mừng** — lời chào và đồ họa sách/vòng thiên văn; chỉ nút tròn giữa mở
+   bộ thẻ, chạm nền hoặc đợi không tự bỏ qua.
+3. **Bộ thẻ** — bảy thẻ theo đường chéo trên-phải → dưới-trái; thẻ đang chọn lớn
+   ở giữa, thẻ hai bên thu nhỏ dần. Kéo lên/xuống để chọn, vuốt nhanh chuyển một
+   mục; kéo ngắn sẽ snap về mục gần nhất. Có nút trước/sau, dấu chấm, bộ đếm,
+   nhãn lựa chọn, toast Coming soon và thao tác bàn phím; không còn vòng xoay hay
+   thanh tốc độ. Reduced-motion snap ngay, không chạy animation frame.
+4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại bộ thẻ.
    Nội dung bên trong đang được chuẩn bị.
 
 Chủ đề: **AI · Code · Game · Education · Music · Ẩm thực · Coming soon**.
-Coming soon chỉ báo sắp ra mắt và giữ người dùng ở vòng chọn.
+Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
 
 ## Kiểm tra đã thực hiện
 
-- `node --test tests/app-flow.test.js`: 33/33 PASS trong lần chạy gần nhất.
+- `node --test tests/*.test.js`: 28/28 PASS trong lần chạy gần nhất.
   - File không tải CSS/JS/font bên ngoài.
   - Splash tự chuyển tới welcome có đồ họa ở cả hai chế độ chuyển động.
-  - Chỉ hub mở main; pointer/keyboard/click hỗ trợ, buông đầu không mở nhầm mục.
-  - Mở trang chương bằng thẻ, địa chỉ `#ai`, quay lại đúng vòng chọn.
-  - Coming soon chỉ hiện thông báo, không điều hướng.
-  - Thanh gạt ở hai độ rộng cùng rate với hub; không phụ thuộc tốc độ tay, giữ
-    mép qua một vòng đủ 7 chủ đề, đảo hướng và dừng đúng khi buông/hủy.
-  - Rate không chậm theo frame rớt (test frame 100ms); welcome màn ngắn vẫn giữ
-    khoảng cách header bằng CSS contract, chưa có bằng chứng render.
-  - Giữ rãnh nhiều vòng vẫn hiện fan; sửa modulo âm thay vì cộng hằng số hữu hạn.
-    Giữ hub sau khi đã vào main vẫn mở đúng chủ đề khi buông.
-  - Vuốt thẻ nhanh tạo quán tính lớn hơn vuốt chậm, ma sát dừng hẳn, không mở
-    nhầm mục; tap mới vẫn mở được; đổi trang/ẩn cửa sổ dừng mọi chuyển động.
+  - Splash và welcome đồ họa còn nguyên; chỉ hub mở bộ thẻ, không nhảy thẳng
+    vào chủ đề.
+  - Hình học xếp chéo, tâm lớn nhất, các thẻ thu nhỏ dần; stage cao 130/200/310px.
+  - Kéo lên/xuống theo tay, kéo ngắn snap lại, vuốt nhanh chuyển đúng một mục,
+    reduced-motion không tạo animation frame và drag không gây click nhầm.
+  - Nút trước/sau, phím mũi tên, dấu chấm, bộ đếm, chọn mục, routing/quay lại và
+    Coming soon giữ nguyên.
+  - Hủy bằng pointercancel/blur/ẩn cửa sổ/resize không để lại animation; bố cục
+    ngắn vẫn giữ khoảng cách header theo CSS contract.
   - CSS/viewport contracts: minimum-scale=1, không chặn zoom vào, khóa overflow.
-  - Ba kiểm tra hình học ở stage cao 130/200/310px: thẻ giữa không che nút tròn.
-- RED checkpoint hiện tại: `69da1a9` (23 tests: 6 pass, 17 fail trước sửa).
-- Chi tiết hiện tại: `docs/rotary-rate-swipe.tdd.md`; tài liệu welcome-rail cũ chỉ
-  ghi lịch sử cách hiểu trước, đã bị yêu cầu mới thay thế.
+  - Kiểm tra geometry ở stage cao 130/200/310px để xác nhận thẻ giữa vừa vùng hiển thị.
+- RED checkpoint cho bộ thẻ: `4615ab2`; test hình học thất bại với bộ chọn cũ
+  (thẻ đang chọn lệch tâm). GREEN evidence: `docs/diagonal-card-deck.tdd.md`.
 
 Kiểm thử DOM không thay thế việc xem render thật trên điện thoại.
 
@@ -67,9 +61,8 @@ Hướng thiết kế “vòng cung dạng cánh quạt” và các kiểm thử
 
 ## Tiếp tục từ đây
 
-1. Mở `index.html` trên điện thoại: splash → welcome có đồ họa/hub giữa → main;
-   kiểm tra thanh gạt xoay đều như hub, giữ mép vẫn xoay, vuốt thẻ có quán tính.
-   Kiểm tra tiếp không cuộn dọc, zoom >=1× và bố cục ngang/dọc trên thiết bị thật.
+1. Mở `index.html` trên điện thoại: splash → welcome → bộ thẻ; kiểm tra kéo dọc,
+   snap, chạm mở chủ đề, quay lại, zoom và bố cục ngang/dọc thật.
 2. Chốt nội dung cho từng chương trước khi xây trang chuyên mục.
 3. Khi bản web ổn định, thêm Capacitor để đóng gói Android.
 

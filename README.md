@@ -19,20 +19,17 @@ Mở `http://127.0.0.1:4173`, hoặc mở thẳng `index.html` trong trình duy�
 
 1. **Tải app** — tự chạy splash sách/ngôi sao/KryziBooks và câu
    “Mỗi trang sách, một hành trình.”.
-2. **Chào mừng có đồ họa** — lời chào, sách/vòng thiên văn và nút xoay tròn ngay
-   giữa màn hình. Chỉ kích hoạt nút tròn mới bung giao diện chính; không còn màn
-   trống chỉ có chữ. Lần buông đầu tiên giữ ở giao diện chính, không nhảy vào mục.
-3. **Vòng chọn** — tiêu đề “Bạn muốn gì?”, bảy thẻ chương đáp xuống,
-   thanh trượt và nút trước/sau. Giữ nút giữa để xoay, buông để mở chương;
-   Thanh gạt chữ nhật chỉ chọn hướng và xoay **cùng tốc độ đều với giữ nút tròn**,
-   không phụ thuộc kéo nhanh/chậm hay quãng tay; giữ ở cuối rãnh vẫn xoay tiếp,
-   buông thì dừng. Vuốt trực tiếp thẻ mới xoay theo tay và tạo quán tính tăng theo
-   tốc độ vuốt; quán tính tắt trong chế độ giảm chuyển động.
-4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại vòng chọn.
+2. **Chào mừng có đồ họa** — lời chào, sách/vòng thiên văn và nút tròn ở giữa.
+   Chỉ chạm nút giữa mới mở bộ thẻ; màn chào và splash vẫn được giữ nguyên.
+3. **Bộ thẻ** — tiêu đề “Bạn muốn gì?”, bảy thẻ xếp chéo từ trên-phải xuống
+   dưới-trái; thẻ ở giữa lớn nhất. Kéo thẻ lên/xuống để chuyển mục, vuốt nhanh
+   chuyển một mục, kéo ngắn thì thẻ tự về vị trí. Chạm thẻ hoặc bảng chọn để mở;
+   nút trước/sau, dấu chấm và bộ đếm vẫn hoạt động.
+4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại bộ thẻ.
    Nội dung bên trong đang được chuẩn bị.
 
 Các chương: **AI · Code · Game · Education · Music · Ẩm thực · Coming soon**.
-Coming soon chỉ báo sắp ra mắt và giữ người dùng ở vòng chọn.
+Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
 
 Toàn bộ hình vẽ là SVG tự tạo; không dùng asset của bên thứ ba.
 Trang bắt đầu ở 1×, không cho thu nhỏ dưới 1×, vẫn cho phóng to. Tài liệu không
@@ -44,11 +41,11 @@ cuộn dọc; bố cục dùng chiều cao viewport và chia hai cột khi đi�
 node --test tests/*.test.js
 ```
 
-33 kiểm thử DOM với đồng hồ/rAF giả lập xác nhận splash → welcome → main,
-welcome chỉ mở từ nút giữa, rate của thanh gạt bằng nút tròn ở nhiều độ rộng,
-giữ mép, đảo hướng, hủy kéo và quán tính vuốt thẻ. Kiểm thử dùng `happy-dom`,
-không thay thế kiểm tra render, pinch zoom và pointer capture thật trên điện thoại.
-Chi tiết RED/GREEN và giới hạn: `docs/rotary-rate-swipe.tdd.md`.
+28 kiểm thử DOM với đồng hồ/rAF giả lập xác nhận splash → welcome → bộ thẻ,
+bố cục chéo và kích thước thẻ, kéo lên/xuống, vuốt nhanh, reduced-motion, bàn
+phím, điều hướng, quay lại, Coming soon và các trường hợp hủy thao tác. Kiểm thử
+dùng `happy-dom`, không thay thế kiểm tra render và pointer capture thật trên
+điện thoại. Chi tiết RED/GREEN và giới hạn: `docs/diagonal-card-deck.tdd.md`.
 
 ## Cấu trúc
 

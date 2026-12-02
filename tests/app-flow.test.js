@@ -126,10 +126,7 @@ const close = (actual, expected, message = "") =>
     `${message}: ${actual} vs ${expected}`,
   );
 
-function verticalDrag(
-  page,
-  { dy = -70, duration = 500, cancel = false } = {},
-) {
+function verticalDrag(page, { dy = -70, duration = 500, cancel = false } = {}) {
   const { window, document, clock } = page,
     startY = 300,
     steps = 5,
@@ -238,7 +235,10 @@ test("single HTML keeps offline assets and drops the old speed rail and orbit", 
   assert.equal(document.getElementById("slider"), null);
   assert.equal(document.querySelector('[role="slider"]'), null);
   assert.equal(document.querySelector(".arc"), null);
-  assert.equal(window.getComputedStyle(document.getElementById("hub")).display, "none");
+  assert.equal(
+    window.getComputedStyle(document.getElementById("hub")).display,
+    "none",
+  );
 });
 
 test("main deck runs diagonally from top-right to bottom-left with the center card largest", (t) => {
@@ -261,7 +261,11 @@ test("main deck runs diagonally from top-right to bottom-left with the center ca
   assert.ok(next.scale < center.scale && previous.scale < center.scale);
   assert.ok(farNext.scale < next.scale && farPrevious.scale < previous.scale);
   assert.ok(center.visible > next.visible && next.visible > 0);
-  assert.equal(slotStyle(document, 3).visible, 0, "Distant cards leave the deck");
+  assert.equal(
+    slotStyle(document, 3).visible,
+    0,
+    "Distant cards leave the deck",
+  );
 
   const width = parseFloat(
       document.getElementById("stage").style.getPropertyValue("--card-width"),
@@ -278,9 +282,16 @@ test("dragging up and down follows the finger, then snaps to a topic", (t) => {
   const { window, document, clock } = page;
   assert.equal(selectedName(document), "AI");
 
-  pointer(window, document.querySelector(".slot.active .card"), "pointerdown", 200, 1, {
-    clientY: 300,
-  });
+  pointer(
+    window,
+    document.querySelector(".slot.active .card"),
+    "pointerdown",
+    200,
+    1,
+    {
+      clientY: 300,
+    },
+  );
   clock.advance(40);
   pointer(window, document.getElementById("stage"), "pointermove", 200, 1, {
     clientY: 260,
@@ -296,16 +307,28 @@ test("dragging up and down follows the finger, then snaps to a topic", (t) => {
     clientY: 260,
   });
   settle(page);
-  assert.equal(selectedName(document), "AI", "Short pull returns to the center");
+  assert.equal(
+    selectedName(document),
+    "AI",
+    "Short pull returns to the center",
+  );
 
   verticalDrag(page, { dy: -80 });
   settle(page);
-  assert.equal(selectedName(document), "Code", "Long pull up reaches the next topic");
+  assert.equal(
+    selectedName(document),
+    "Code",
+    "Long pull up reaches the next topic",
+  );
   close(activePosition(document).y, 0);
 
   verticalDrag(page, { dy: 80 });
   settle(page);
-  assert.equal(selectedName(document), "AI", "Pull down returns to the previous topic");
+  assert.equal(
+    selectedName(document),
+    "AI",
+    "Pull down returns to the previous topic",
+  );
 });
 
 test("a quick flick advances but a slow pull snaps back", (t) => {
@@ -520,8 +543,7 @@ for (const height of [130, 200, 310]) {
       value: 344,
     });
     window.dispatchEvent(new window.Event("resize"));
-    const value = (name) =>
-      parseFloat(stage.style.getPropertyValue(name), 10);
+    const value = (name) => parseFloat(stage.style.getPropertyValue(name), 10);
     assert.ok(value("--card-height") <= height);
     assert.ok(value("--card-width") >= 84);
     assert.ok(value("--card-width") <= 344);
@@ -533,8 +555,7 @@ for (const height of [130, 200, 310]) {
 }
 
 test("short welcome layouts retain header clearance", () => {
-  const compact = markup.match(/@media\(max-height:600px\)\{[^\n]+/)[0];
-  assert.match(compact, /\.welcome \.hero\{top:max\(80px,/);
+  assert.match(markup, /\.welcome\s+\.hero\s*\{\s*top:\s*max\(80px,/);
 });
 
 test("a welcome hold lasting beyond deployment cannot skip the deck", (t) => {

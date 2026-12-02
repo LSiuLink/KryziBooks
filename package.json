@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.22.0",
-  "description": "KryziBooks — màn hình mở đầu và vòng chọn chủ đề trong một file HTML chạy offline.",
+  "description": "KryziBooks — màn hình mở đầu và bộ thẻ chủ đề trong một file HTML chạy offline.",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "format:check": "prettier --check tests package.json README.md STATUS.md"

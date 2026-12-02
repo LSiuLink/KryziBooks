@@ -1,564 +1,1912 @@
 <!doctype html>
 <html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b171b">
-<title>KryziBooks</title>
-<style>
-:root{color-scheme:dark;--accent:#a5efd1;--ink:#0b171b;--text:#eef8f0;--muted:#adc2b7;--ease:cubic-bezier(.19,1,.22,1)}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pinch-zoom;background:#060d10;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body{display:grid;justify-items:center}
-button,input{font:inherit;-webkit-tap-highlight-color:transparent}
-button{color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
-[hidden]{display:none!important}
-.app{position:relative;display:flex;flex-direction:column;isolation:isolate;width:min(100%,480px);height:100vh;height:100dvh;padding:max(14px,env(safe-area-inset-top)) 23px max(14px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#193b32 0,transparent 52%),linear-gradient(155deg,#102127,#0a1519 72%);transition:background .6s}
-.app:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.13;background-image:radial-gradient(#b2d8c4 .7px,transparent .7px);background-size:23px 23px;mask-image:linear-gradient(transparent,#000,transparent);pointer-events:none}
-.header{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:10px;height:42px}
-.brand{display:flex;align-items:center;gap:9px;border:0;padding:0;background:transparent;font-weight:750;font-size:17px;letter-spacing:-.7px;min-height:44px}
-.brand svg{width:26px;height:26px;color:#d9e3c7}
-.brand em{font-style:normal;font-weight:400;color:#bdd0bc}
-.edition{display:flex;gap:7px;align-items:center;font-size:8px;letter-spacing:1.5px;color:#adc2b7}
-.edition i{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
-#home{flex:1;min-height:0;display:flex;flex-direction:column}
-.hero{text-align:center;padding-top:clamp(12px,2.5dvh,27px);flex-shrink:0}
-.eyebrow{font-size:9px;letter-spacing:2.1px;line-height:1.6;color:#bfd2b9;margin:0 0 13px}
-.eyebrow b{color:#e1ce94;font-weight:400;margin-right:6px}
-h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-weight:530;margin:0}
-.subtitle{font-size:13px;line-height:1.7;color:var(--muted);margin:13px auto 0;max-width:300px}
-.text-change{animation:text-in .5s var(--ease) both}
-.fan-label{display:flex;justify-content:space-between;gap:12px;color:#9bb5a7;font-size:8px;letter-spacing:1.7px;margin-top:8px;transition:opacity .4s}
-.fan-label .count{font-variant-numeric:tabular-nums;color:#c7d9c9}
-.stage{position:relative;flex:1;min-height:130px;max-height:310px;isolation:isolate;user-select:none}
-.arc{position:absolute;width:94%;aspect-ratio:1;left:50%;bottom:34px;transform:translate(-50%,50%);border:1px solid #36564a;border-radius:50%;z-index:-1;pointer-events:none}
-.arc:after{content:"";position:absolute;inset:11px;border:1px dashed #436052;border-radius:50%;opacity:.6}
-.arc.inner{width:51%;border-color:#688471;background:radial-gradient(circle,#203c2e 0,#203c2e 55%,transparent 56%)}
-.arc.inner:after{inset:9px;border-style:solid;opacity:.3}
-.arc-clip{position:absolute;inset:0 0 var(--orbit-bottom,34px);overflow:hidden;pointer-events:none}
-.arc-clip .arc{bottom:0}
-.ticks{position:absolute;width:85%;aspect-ratio:1;left:50%;bottom:0;transform:translate(-50%,50%) rotate(var(--turn,0deg));border-radius:50%;background:repeating-conic-gradient(#91b29a 0deg 1deg,transparent 1deg 7.5deg);mask-image:radial-gradient(circle,transparent 67%,#000 67% 68%,transparent 68%);opacity:.48}
-.beam{position:absolute;width:72%;height:90%;left:14%;bottom:var(--orbit-bottom,34px);background:conic-gradient(from -24deg at 50% 100%,transparent 0deg,#a5efd10d 1deg 47deg,transparent 48deg);pointer-events:none}
-.marker{position:absolute;top:25px;left:50%;width:5px;height:5px;background:var(--accent);transform:translateX(-50%) rotate(45deg);box-shadow:0 0 15px var(--accent);opacity:0;transition:opacity .5s}
-.slot{position:absolute;left:50%;bottom:var(--orbit-bottom,34px);width:var(--card-width,73px);height:var(--card-height,98px);transform:translate(-50%,50%) translate(var(--x),var(--y)) rotate(var(--tilt));opacity:var(--visible,0);transition:transform .55s var(--ease),opacity .35s;z-index:var(--layer,1)}
-.spinning .slot,.sliding .slot{transition:opacity .25s}
-.card{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--card-gap,5px);border:1px solid #53665b;border-radius:21px 21px 15px 15px;background:linear-gradient(145deg,#2b4139,#13251e);box-shadow:0 12px 20px #0004,inset 0 1px #ffffff0c;overflow:hidden;padding:var(--card-padding,7px) 4px;opacity:0;transform:translateY(-100vh) rotate(-16deg) scale(.65);transition:border-color .3s,box-shadow .3s}
-.card:before{content:"";position:absolute;width:90%;height:55%;left:-25%;top:-25%;transform:rotate(-25deg);background:#fff1;pointer-events:none}
-.card svg{width:var(--card-art,49px);height:var(--card-art,49px);flex-shrink:0;overflow:visible}
-.card-label{font-size:var(--card-label,9px);font-weight:600;line-height:1.3;text-align:center}
-.slot.active .card{border-color:var(--accent);box-shadow:0 0 28px #a5efd11f,0 13px 24px #0005,inset 0 1px #ffffff38;background:linear-gradient(145deg,#355748,#19382c)}
-.card.coming{border-style:dashed}
-.has-cards .card{animation:land 1050ms var(--ease) var(--delay) both}
-.leaving .card{animation:fold-away 570ms var(--ease) var(--exit-delay) both}
-.leaving .slot.active .card{animation:open-card 680ms var(--ease) both}
-.hub{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:var(--hub-size,78px);height:var(--hub-size,78px);border:1px solid #99bba0;border-radius:50%;background:radial-gradient(circle at 35% 25%,#456049,#172f21 72%);box-shadow:0 0 0 7px #0b1b15,0 0 0 8px #4c6953,0 12px 36px #0008;display:grid;place-items:center;touch-action:pinch-zoom;z-index:20;transition:box-shadow .3s,background .3s}
-.hub:before{content:"";position:absolute;inset:-15px;border:1px dashed #5d7863;border-radius:50%;transition:opacity .3s}
-.hub:after{content:"";position:absolute;inset:6px;border:1px solid #e0e9c02b;border-radius:50%;pointer-events:none}
-.hub svg{width:35px;height:35px;color:#e0e8bd;transition:transform .3s}
-.spinning .hub{box-shadow:0 0 0 7px #0b1b15,0 0 0 8px #99bd93,0 0 45px #a5efd12e}
-.spinning .hub:before{animation:turn 2.4s linear infinite}
-.spinning .hub svg{transform:scale(.87)}
-.hub-caption{text-align:center;margin:17px 0 0;font-size:10px;letter-spacing:1px;color:#c0d1bb;line-height:1.7}
-.hub-caption strong{color:#eff4dc;font-weight:550}
-.welcome-hint{text-align:center;margin:27px auto 14px;max-width:260px;color:#a3bba9;font-size:12px;line-height:1.9;transition:opacity .3s}
-.welcome-hint span{display:block;color:#e2d4a6;font-size:10px;letter-spacing:1.8px;margin-bottom:4px}
-.controls{flex-shrink:0;opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .6s .25s,transform .6s var(--ease) .25s}
-.has-cards .controls{opacity:1;pointer-events:auto;transform:none}
-.has-cards .marker{opacity:1}
-.welcome .controls{display:none}
-.selection{display:block;width:100%;border:0;background:transparent;text-align:center;border-radius:18px;padding:9px 8px 4px}
-.selection .kicker{display:block;color:var(--accent);font-size:8px;letter-spacing:1.8px;line-height:1.8}
-.selection .name{display:block;margin-top:4px;font-size:clamp(30px,4.8dvh,45px);font-weight:500;letter-spacing:-1.9px;line-height:1.2}
-.selection .description{display:block;max-width:290px;margin:5px auto 0;color:#b9cabc;font-size:12px;line-height:1.7;min-height:41px}
-.selection .enter{display:block;min-height:27px;padding-top:5px;font-size:11px;color:var(--accent);letter-spacing:.3px}
-.navline{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:15px;margin:4px 0 3px}
-.nav{width:44px;height:44px;border:1px solid #3c5949;background:#142a20;border-radius:50%;font-size:20px;color:#c4d7bd}
-.slider-area{min-width:0;padding:3px;border:1px solid #45634e;border-radius:11px;background:linear-gradient(#091a12,#1a3223);box-shadow:inset 0 2px 8px #0007}
-.slider-track{height:40px;position:relative;min-width:0;touch-action:pinch-zoom}
-.slider-track:before{content:"";position:absolute;left:12px;right:12px;top:19px;height:2px;background:#86a08138}
-.slider-handle{display:grid;place-items:center;position:absolute;left:0;top:0;width:48px;height:40px;border:1px solid #bfd6ad;border-radius:7px;background:linear-gradient(#d8e9c7,#8ea783);color:#183022;box-shadow:0 2px 5px #0006;transform:translateX(var(--thumb-x,0px));cursor:ew-resize;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
-.slider-handle svg{width:24px;height:20px;pointer-events:none}
-.sliding .slot,.sliding .slider-handle,.sliding .ticks{transition:none}
-.dragging .slot,.coasting .slot{transition:opacity .2s}
-.card{touch-action:pinch-zoom;-webkit-user-select:none}
-.dragging .card{cursor:grabbing}
-.welcome-art{display:none;position:absolute;inset:0;pointer-events:none}
-.welcome-art svg{width:100%;height:100%;overflow:visible}
-.welcome #home{position:absolute;inset:0;display:block}
-.welcome .hero{position:absolute;left:23px;right:23px;top:max(80px,calc(50% - min(36vw,150px) - 145px));padding-top:0}
-.welcome .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,300px);height:min(72vw,300px);min-height:0;max-height:none}
-.welcome .hub{top:50%;left:50%;bottom:auto;transform:translate(-50%,-50%);width:78px;height:78px}
-.welcome .welcome-art{display:block;animation:art-enter 1s var(--ease) both}
-.welcome .arc-clip,.welcome .beam,.welcome .marker,.welcome #slots,.welcome .fan-label{display:none}
-.welcome .hub-caption{display:block;position:absolute;top:calc(50% + min(36vw,150px));left:0;right:0;margin:10px 0 0}
-.welcome .welcome-hint{position:absolute;top:calc(50% + min(36vw,150px) + 45px);left:50%;transform:translateX(-50%);width:260px;margin:0}
-.welcome .footer{margin-top:auto;z-index:1}
-.welcome .header{z-index:1}
-.slider-help{text-align:center;color:#a3baab;font-size:9px;line-height:1.7;letter-spacing:.2px;margin:0 8px}
-.dots{display:flex;justify-content:center;align-items:center;gap:7px;margin:10px 0 0;height:10px}
-.dot{width:4px;height:4px;background:#52715c;border-radius:6px;transition:width .25s,background .25s}
-.dot.active{width:18px;background:var(--accent)}
-.footer{display:flex;flex-shrink:0;justify-content:space-between;gap:12px;border-top:1px solid #294034;padding-top:10px;margin-top:12px;color:#9bb3a1;font-size:8px;letter-spacing:1.4px;line-height:1.8}
-.toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,15px);width:min(86%,350px);padding:13px 17px;border:1px solid #6c8163;background:#193426f5;border-radius:15px;color:#e9f0d6;font-size:12px;line-height:1.7;text-align:center;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.topic{flex:1;min-height:0;padding-top:18px}
-.back{display:flex;align-items:center;gap:10px;min-height:44px;background:transparent;border:0;padding:0;font-size:12px;color:#c1d2bd}
-.topic-hero{text-align:center;padding:45px 0 20px}
-.topic-art{width:130px;height:130px;display:grid;place-items:center;margin:0 auto 25px;border:1px solid #587363;border-radius:39px;background:linear-gradient(145deg,#2f493e,#14291f);box-shadow:0 25px 70px #0004}
-.topic-art svg{width:95px;height:95px}
-.topic h2{font-size:45px;font-weight:500;letter-spacing:-2px;margin:9px 0 0}
-.topic-desc{font-size:14px;line-height:1.8;color:#becdbf;max-width:300px;margin:16px auto}
-.empty{margin-top:40px;text-align:center;border-top:1px solid #365343;padding-top:25px}
-.empty p{font-size:15px;color:#e6eedf}
-.empty small{font-size:12px;line-height:1.9;color:#a5bca9}
-.topic-enter{animation:topic-enter .8s var(--ease) both}
-.topic-enter .topic-art{animation:art-enter 1s var(--ease) both}
-.topic-exit{animation:topic-exit .4s ease-in both}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.splash{position:absolute;inset:0;min-height:100vh;min-height:100dvh;z-index:50;background:radial-gradient(ellipse at center,#20343e,#101a24 65%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;transition:opacity .65s}
-.splash.out{opacity:0;pointer-events:none}
-.splash-mark{width:91px;height:91px;animation:splash-book 1.2s var(--ease) both}
-.splash-title{font-size:43px;font-weight:700;letter-spacing:-2.7px;margin:0;animation:text-in .9s .45s var(--ease) both}
-.splash-title span{color:#efd18a;font-weight:400}
-.splash p{font-size:12px;letter-spacing:.5px;color:#b4c5cd;animation:text-in .7s .8s both}
-.star{position:absolute;color:#ecd797;font-size:18px;animation:star 2.8s var(--ease) both;animation-delay:var(--d)}
-@keyframes land{0%{opacity:0;transform:translate3d(var(--drift,-35px),-80vh,0) rotate(-25deg) scale(.68)}56%{opacity:1;transform:translate3d(0,10px,0) rotate(3deg) scale(1.025)}76%{transform:translate3d(0,-6px,0) rotate(-1deg) scale(.99)}100%{opacity:1;transform:none}}
-@keyframes fold-away{0%{opacity:1;transform:none}25%{opacity:1;transform:translateY(-8px) scale(1.04)}100%{opacity:0;transform:translateY(85px) rotate(18deg) scale(.4)}}
-@keyframes open-card{0%{opacity:1;transform:none}32%{opacity:1;transform:translateY(-14px) scale(1.17) rotate(-3deg)}100%{opacity:0;transform:translateY(-80px) scale(1.6) rotate(7deg);filter:blur(5px)}}
-@keyframes text-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes topic-enter{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:none}}
-@keyframes art-enter{from{opacity:0;transform:translateY(-25px) rotate(-12deg) scale(.7)}to{opacity:1;transform:none}}
-@keyframes topic-exit{to{opacity:0;transform:translateY(20px) scale(.97)}}
-@keyframes turn{to{transform:rotate(-360deg)}}
-@keyframes splash-book{from{opacity:0;transform:translateY(25px) rotate(-10deg) scale(.7)}to{opacity:1;transform:none}}
-@keyframes star{0%{opacity:0;transform:scale(.3) rotate(-45deg)}45%{opacity:.9;transform:scale(1.3) rotate(10deg)}100%{opacity:.2;transform:scale(.75) rotate(30deg)}}
-@media(max-width:350px){.app{padding-left:17px;padding-right:17px}.edition{display:none}.card-label{font-size:8px}}
-@media(max-height:700px){.app{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}.hero{padding-top:4px;min-height:0}.hero h1{font-size:30px;line-height:1.1}.eyebrow{font-size:8px;line-height:1.4;margin-bottom:4px}.subtitle{font-size:12px;line-height:1.5;margin-top:6px}.hub-caption{margin-top:9px}.selection{padding-top:5px}.selection .name{font-size:30px;line-height:1.1;margin-top:3px}.selection .description{line-height:1.5;margin-top:4px;min-height:36px}.selection .enter{min-height:20px;padding-top:3px}.dots{margin-top:3px}.navline{margin-top:3px;margin-bottom:0}.footer{margin-top:7px;padding-top:7px}.topic-hero{padding-top:18px}.topic-art{width:95px;height:95px;margin-bottom:12px}.topic-art svg{width:74px;height:74px}.empty{margin-top:18px;padding-top:12px}}
-@media(orientation:landscape) and (max-height:550px){.app{width:100%;max-width:900px;padding-top:8px;padding-bottom:8px}#home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(130px,1fr);column-gap:25px}.hero{grid-column:1;grid-row:1;padding-top:5px}.hero h1{font-size:30px}.hero .eyebrow{font-size:8px;margin-bottom:4px}.hero .subtitle{font-size:12px;margin-top:5px}.fan-label{grid-column:1;grid-row:2}.stage{grid-column:1;grid-row:3;min-height:130px;max-height:none}.hub-caption{display:none}.controls{grid-column:2;grid-row:1 / 4;align-self:center}.selection .name{font-size:30px}.footer{padding-top:5px;margin-top:5px}.topic{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;padding-top:0}.back{grid-column:1 / -1}.topic-hero{padding:0}.topic-art{width:65px;height:65px;margin-bottom:5px}.topic-art svg{width:55px;height:55px}.topic h2{font-size:29px;margin-top:0}.topic-desc{font-size:12px;margin-top:5px}.empty{align-self:center;margin-top:0}}
-@media(max-height:600px){.welcome .stage{width:190px;height:190px}.welcome .hero{top:max(80px,calc(50% - 195px))}.welcome .hub-caption{top:calc(50% + 100px)}.welcome .welcome-hint{top:calc(50% + 140px);font-size:10px;line-height:1.4}.welcome-hint span{font-size:9px}}
-@media(orientation:landscape) and (max-height:550px){.welcome .hero{left:20px;right:auto;width:29%;top:38%;text-align:left}.welcome .hero h1{font-size:27px}.welcome .hero .eyebrow{font-size:8px;letter-spacing:1px}.welcome .hub-caption{left:70%;top:42%;right:15px;font-size:9px}.welcome .welcome-hint{left:85%;width:25%;top:57%;font-size:10px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}.splash-title,.splash p{opacity:1}}
-</style>
-</head>
-<body>
-<main class="app welcome" id="app">
-<header class="header">
-<button class="brand" id="brand" aria-label="KryziBooks, trang chính">
-<svg viewBox="0 0 32 32" fill="none"><path d="M16 8C11 5 6 5 3 7v19c4-2 8-1 13 2 5-3 9-4 13-2V7c-3-2-8-2-13 1Zm0 0v20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-<span>Kryzi<em>Books</em></span>
-</button>
-<span class="edition">VŨ TRỤ TÒ MÒ <i></i></span>
-</header>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b171b" />
+    <title>KryziBooks</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --accent: #a5efd1;
+        --ink: #0b171b;
+        --text: #eef8f0;
+        --muted: #adc2b7;
+        --ease: cubic-bezier(0.19, 1, 0.22, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: pinch-zoom;
+        background: #060d10;
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      body {
+        display: grid;
+        justify-items: center;
+      }
+      button,
+      input {
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 5px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .app {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        isolation: isolate;
+        width: min(100%, 480px);
+        height: 100vh;
+        height: 100dvh;
+        padding: max(14px, env(safe-area-inset-top)) 23px
+          max(14px, env(safe-area-inset-bottom));
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 43%, #193b32 0, transparent 52%),
+          linear-gradient(155deg, #102127, #0a1519 72%);
+        transition: background 0.6s;
+      }
+      .app:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        opacity: 0.13;
+        background-image: radial-gradient(#b2d8c4 0.7px, transparent 0.7px);
+        background-size: 23px 23px;
+        mask-image: linear-gradient(transparent, #000, transparent);
+        pointer-events: none;
+      }
+      .header {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        height: 42px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        font-weight: 750;
+        font-size: 17px;
+        letter-spacing: -0.7px;
+        min-height: 44px;
+      }
+      .brand svg {
+        width: 26px;
+        height: 26px;
+        color: #d9e3c7;
+      }
+      .brand em {
+        font-style: normal;
+        font-weight: 400;
+        color: #bdd0bc;
+      }
+      .edition {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        font-size: 8px;
+        letter-spacing: 1.5px;
+        color: #adc2b7;
+      }
+      .edition i {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+      }
+      #home {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .hero {
+        text-align: center;
+        padding-top: clamp(12px, 2.5dvh, 27px);
+        flex-shrink: 0;
+      }
+      .eyebrow {
+        font-size: 9px;
+        letter-spacing: 2.1px;
+        line-height: 1.6;
+        color: #bfd2b9;
+        margin: 0 0 13px;
+      }
+      .eyebrow b {
+        color: #e1ce94;
+        font-weight: 400;
+        margin-right: 6px;
+      }
+      h1 {
+        font-size: clamp(32px, 9vw, 42px);
+        line-height: 1.18;
+        letter-spacing: -1.8px;
+        font-weight: 530;
+        margin: 0;
+      }
+      .subtitle {
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--muted);
+        margin: 13px auto 0;
+        max-width: 300px;
+      }
+      .text-change {
+        animation: text-in 0.5s var(--ease) both;
+      }
+      .fan-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: #9bb5a7;
+        font-size: 8px;
+        letter-spacing: 1.7px;
+        margin-top: 8px;
+        transition: opacity 0.4s;
+      }
+      .fan-label .count {
+        font-variant-numeric: tabular-nums;
+        color: #c7d9c9;
+      }
+      .stage {
+        position: relative;
+        flex: 1;
+        min-height: 130px;
+        max-height: min(54dvh, 440px);
+        isolation: isolate;
+        user-select: none;
+        touch-action: pinch-zoom;
+        cursor: grab;
+      }
+      .has-cards .stage {
+        overflow: hidden;
+        mask-image: linear-gradient(
+          180deg,
+          transparent 0,
+          #000 12%,
+          #000 88%,
+          transparent 100%
+        );
+        -webkit-mask-image: linear-gradient(
+          180deg,
+          transparent 0,
+          #000 12%,
+          #000 88%,
+          transparent 100%
+        );
+      }
+      .leaving .stage {
+        overflow: visible;
+        mask-image: none;
+        -webkit-mask-image: none;
+      }
+      .slot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: var(--card-width, 73px);
+        height: var(--card-height, 98px);
+        transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px))
+          rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
+        opacity: var(--visible, 0);
+        transition: opacity 0.3s;
+        z-index: var(--layer, 1);
+        will-change: transform;
+      }
+      .dragging .slot {
+        transition: none;
+        cursor: grabbing;
+      }
+      .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: var(--card-gap, 5px);
+        border: 1px solid #53665b;
+        border-radius: 21px 21px 15px 15px;
+        background: linear-gradient(145deg, #2b4139, #13251e);
+        box-shadow:
+          0 12px 20px #0004,
+          inset 0 1px #ffffff0c;
+        overflow: hidden;
+        padding: var(--card-padding, 7px) 4px;
+        opacity: 0;
+        transform: translateY(-100vh) rotate(-16deg) scale(0.65);
+        transition:
+          border-color 0.3s,
+          box-shadow 0.3s;
+      }
+      .card:before {
+        content: "";
+        position: absolute;
+        width: 90%;
+        height: 55%;
+        left: -25%;
+        top: -25%;
+        transform: rotate(-25deg);
+        background: #fff1;
+        pointer-events: none;
+      }
+      .card svg {
+        width: var(--card-art, 49px);
+        height: var(--card-art, 49px);
+        flex-shrink: 0;
+        overflow: visible;
+      }
+      .card-label {
+        font-size: var(--card-label, 9px);
+        font-weight: 600;
+        line-height: 1.3;
+        text-align: center;
+      }
+      .slot.active .card {
+        border-color: var(--accent);
+        box-shadow:
+          0 0 28px #a5efd11f,
+          0 13px 24px #0005,
+          inset 0 1px #ffffff38;
+        background: linear-gradient(145deg, #355748, #19382c);
+      }
+      .card.coming {
+        border-style: dashed;
+      }
+      .has-cards .card {
+        animation: land 1050ms var(--ease) var(--delay) both;
+      }
+      .leaving .card {
+        animation: fold-away 570ms var(--ease) var(--exit-delay) both;
+      }
+      .leaving .slot.active .card {
+        animation: open-card 680ms var(--ease) both;
+      }
+      .hub {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: var(--hub-size, 78px);
+        height: var(--hub-size, 78px);
+        border: 1px solid #99bba0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 25%, #456049, #172f21 72%);
+        box-shadow:
+          0 0 0 7px #0b1b15,
+          0 0 0 8px #4c6953,
+          0 12px 36px #0008;
+        display: grid;
+        place-items: center;
+        touch-action: pinch-zoom;
+        z-index: 20;
+        transition:
+          box-shadow 0.3s,
+          background 0.3s;
+      }
+      .hub:before {
+        content: "";
+        position: absolute;
+        inset: -15px;
+        border: 1px dashed #5d7863;
+        border-radius: 50%;
+        transition: opacity 0.3s;
+      }
+      .hub:after {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid #e0e9c02b;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .hub svg {
+        width: 35px;
+        height: 35px;
+        color: #e0e8bd;
+        transition: transform 0.3s;
+      }
+      .has-cards .hub,
+      .has-cards .hub-caption {
+        display: none;
+      }
+      .hub-caption {
+        text-align: center;
+        margin: 17px 0 0;
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: #c0d1bb;
+        line-height: 1.7;
+      }
+      .hub-caption strong {
+        color: #eff4dc;
+        font-weight: 550;
+      }
+      .welcome-hint {
+        text-align: center;
+        margin: 27px auto 14px;
+        max-width: 260px;
+        color: #a3bba9;
+        font-size: 12px;
+        line-height: 1.9;
+        transition: opacity 0.3s;
+      }
+      .welcome-hint span {
+        display: block;
+        color: #e2d4a6;
+        font-size: 10px;
+        letter-spacing: 1.8px;
+        margin-bottom: 4px;
+      }
+      .controls {
+        flex-shrink: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(12px);
+        transition:
+          opacity 0.6s 0.25s,
+          transform 0.6s var(--ease) 0.25s;
+      }
+      .has-cards .controls {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+      }
+      .welcome .controls {
+        display: none;
+      }
+      .selection {
+        display: block;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        text-align: center;
+        border-radius: 18px;
+        padding: 9px 8px 4px;
+      }
+      .selection .kicker {
+        display: block;
+        color: var(--accent);
+        font-size: 8px;
+        letter-spacing: 1.8px;
+        line-height: 1.8;
+      }
+      .selection .name {
+        display: block;
+        margin-top: 4px;
+        font-size: clamp(30px, 4.8dvh, 45px);
+        font-weight: 500;
+        letter-spacing: -1.9px;
+        line-height: 1.2;
+      }
+      .selection .description {
+        display: block;
+        max-width: 290px;
+        margin: 5px auto 0;
+        color: #b9cabc;
+        font-size: 12px;
+        line-height: 1.7;
+        min-height: 41px;
+      }
+      .selection .enter {
+        display: block;
+        min-height: 27px;
+        padding-top: 5px;
+        font-size: 11px;
+        color: var(--accent);
+        letter-spacing: 0.3px;
+      }
+      .navline {
+        display: grid;
+        grid-template-columns: 44px 1fr 44px;
+        align-items: center;
+        gap: 15px;
+        margin: 4px 0 3px;
+      }
+      .nav {
+        width: 44px;
+        height: 44px;
+        border: 1px solid #3c5949;
+        background: #142a20;
+        border-radius: 50%;
+        font-size: 20px;
+        color: #c4d7bd;
+      }
+      .drag-hint {
+        margin: 0;
+        text-align: center;
+        color: #a3baab;
+        font-size: 9px;
+        line-height: 1.55;
+        letter-spacing: 0.2px;
+      }
+      .drag-hint span {
+        display: block;
+        color: #d8e6cb;
+        font-size: 8px;
+        letter-spacing: 1.5px;
+      }
+      .card {
+        touch-action: pinch-zoom;
+        -webkit-user-select: none;
+      }
+      .dragging .card {
+        cursor: grabbing;
+      }
+      .welcome-art {
+        display: none;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .welcome-art svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .welcome #home {
+        position: absolute;
+        inset: 0;
+        display: block;
+      }
+      .welcome .hero {
+        position: absolute;
+        left: 23px;
+        right: 23px;
+        top: max(80px, calc(50% - min(36vw, 150px) - 145px));
+        padding-top: 0;
+      }
+      .welcome .stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(72vw, 300px);
+        height: min(72vw, 300px);
+        min-height: 0;
+        max-height: none;
+      }
+      .welcome .hub {
+        top: 50%;
+        left: 50%;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        width: 78px;
+        height: 78px;
+      }
+      .welcome .welcome-art {
+        display: block;
+        animation: art-enter 1s var(--ease) both;
+      }
+      .welcome #slots,
+      .welcome .fan-label {
+        display: none;
+      }
+      .welcome .hub-caption {
+        display: block;
+        position: absolute;
+        top: calc(50% + min(36vw, 150px));
+        left: 0;
+        right: 0;
+        margin: 10px 0 0;
+      }
+      .welcome .welcome-hint {
+        position: absolute;
+        top: calc(50% + min(36vw, 150px) + 45px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 260px;
+        margin: 0;
+      }
+      .welcome .footer {
+        margin-top: auto;
+        z-index: 1;
+      }
+      .welcome .header {
+        z-index: 1;
+      }
+      .dots {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        margin: 10px 0 0;
+        height: 10px;
+      }
+      .dot {
+        width: 4px;
+        height: 4px;
+        background: #52715c;
+        border-radius: 6px;
+        transition:
+          width 0.25s,
+          background 0.25s;
+      }
+      .dot.active {
+        width: 18px;
+        background: var(--accent);
+      }
+      .footer {
+        display: flex;
+        flex-shrink: 0;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid #294034;
+        padding-top: 10px;
+        margin-top: 12px;
+        color: #9bb3a1;
+        font-size: 8px;
+        letter-spacing: 1.4px;
+        line-height: 1.8;
+      }
+      .toast {
+        position: fixed;
+        bottom: 25px;
+        left: 50%;
+        transform: translate(-50%, 15px);
+        width: min(86%, 350px);
+        padding: 13px 17px;
+        border: 1px solid #6c8163;
+        background: #193426f5;
+        border-radius: 15px;
+        color: #e9f0d6;
+        font-size: 12px;
+        line-height: 1.7;
+        text-align: center;
+        z-index: 40;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .topic {
+        flex: 1;
+        min-height: 0;
+        padding-top: 18px;
+      }
+      .back {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        font-size: 12px;
+        color: #c1d2bd;
+      }
+      .topic-hero {
+        text-align: center;
+        padding: 45px 0 20px;
+      }
+      .topic-art {
+        width: 130px;
+        height: 130px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 25px;
+        border: 1px solid #587363;
+        border-radius: 39px;
+        background: linear-gradient(145deg, #2f493e, #14291f);
+        box-shadow: 0 25px 70px #0004;
+      }
+      .topic-art svg {
+        width: 95px;
+        height: 95px;
+      }
+      .topic h2 {
+        font-size: 45px;
+        font-weight: 500;
+        letter-spacing: -2px;
+        margin: 9px 0 0;
+      }
+      .topic-desc {
+        font-size: 14px;
+        line-height: 1.8;
+        color: #becdbf;
+        max-width: 300px;
+        margin: 16px auto;
+      }
+      .empty {
+        margin-top: 40px;
+        text-align: center;
+        border-top: 1px solid #365343;
+        padding-top: 25px;
+      }
+      .empty p {
+        font-size: 15px;
+        color: #e6eedf;
+      }
+      .empty small {
+        font-size: 12px;
+        line-height: 1.9;
+        color: #a5bca9;
+      }
+      .topic-enter {
+        animation: topic-enter 0.8s var(--ease) both;
+      }
+      .topic-enter .topic-art {
+        animation: art-enter 1s var(--ease) both;
+      }
+      .topic-exit {
+        animation: topic-exit 0.4s ease-in both;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .splash {
+        position: absolute;
+        inset: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        z-index: 50;
+        background: radial-gradient(ellipse at center, #20343e, #101a24 65%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        transition: opacity 0.65s;
+      }
+      .splash.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .splash-mark {
+        width: 91px;
+        height: 91px;
+        animation: splash-book 1.2s var(--ease) both;
+      }
+      .splash-title {
+        font-size: 43px;
+        font-weight: 700;
+        letter-spacing: -2.7px;
+        margin: 0;
+        animation: text-in 0.9s 0.45s var(--ease) both;
+      }
+      .splash-title span {
+        color: #efd18a;
+        font-weight: 400;
+      }
+      .splash p {
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        color: #b4c5cd;
+        animation: text-in 0.7s 0.8s both;
+      }
+      .star {
+        position: absolute;
+        color: #ecd797;
+        font-size: 18px;
+        animation: star 2.8s var(--ease) both;
+        animation-delay: var(--d);
+      }
+      @keyframes land {
+        0% {
+          opacity: 0;
+          transform: translate3d(var(--drift, -35px), -80vh, 0) rotate(-25deg)
+            scale(0.68);
+        }
+        56% {
+          opacity: 1;
+          transform: translate3d(0, 10px, 0) rotate(3deg) scale(1.025);
+        }
+        76% {
+          transform: translate3d(0, -6px, 0) rotate(-1deg) scale(0.99);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes fold-away {
+        0% {
+          opacity: 1;
+          transform: none;
+        }
+        25% {
+          opacity: 1;
+          transform: translateY(-8px) scale(1.04);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(85px) rotate(18deg) scale(0.4);
+        }
+      }
+      @keyframes open-card {
+        0% {
+          opacity: 1;
+          transform: none;
+        }
+        32% {
+          opacity: 1;
+          transform: translateY(-14px) scale(1.17) rotate(-3deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-80px) scale(1.6) rotate(7deg);
+          filter: blur(5px);
+        }
+      }
+      @keyframes text-in {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes topic-enter {
+        from {
+          opacity: 0;
+          transform: translateY(25px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes art-enter {
+        from {
+          opacity: 0;
+          transform: translateY(-25px) rotate(-12deg) scale(0.7);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes topic-exit {
+        to {
+          opacity: 0;
+          transform: translateY(20px) scale(0.97);
+        }
+      }
+      @keyframes splash-book {
+        from {
+          opacity: 0;
+          transform: translateY(25px) rotate(-10deg) scale(0.7);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes star {
+        0% {
+          opacity: 0;
+          transform: scale(0.3) rotate(-45deg);
+        }
+        45% {
+          opacity: 0.9;
+          transform: scale(1.3) rotate(10deg);
+        }
+        100% {
+          opacity: 0.2;
+          transform: scale(0.75) rotate(30deg);
+        }
+      }
+      @media (max-width: 350px) {
+        .app {
+          padding-left: 17px;
+          padding-right: 17px;
+        }
+        .edition {
+          display: none;
+        }
+        .card-label {
+          font-size: 8px;
+        }
+      }
+      @media (max-height: 700px) {
+        .app {
+          padding-top: max(10px, env(safe-area-inset-top));
+          padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .hero {
+          padding-top: 4px;
+          min-height: 0;
+        }
+        .hero h1 {
+          font-size: 30px;
+          line-height: 1.1;
+        }
+        .eyebrow {
+          font-size: 8px;
+          line-height: 1.4;
+          margin-bottom: 4px;
+        }
+        .subtitle {
+          font-size: 12px;
+          line-height: 1.5;
+          margin-top: 6px;
+        }
+        .hub-caption {
+          margin-top: 9px;
+        }
+        .selection {
+          padding-top: 5px;
+        }
+        .selection .name {
+          font-size: 30px;
+          line-height: 1.1;
+          margin-top: 3px;
+        }
+        .selection .description {
+          line-height: 1.5;
+          margin-top: 4px;
+          min-height: 36px;
+        }
+        .selection .enter {
+          min-height: 20px;
+          padding-top: 3px;
+        }
+        .dots {
+          margin-top: 3px;
+        }
+        .navline {
+          margin-top: 3px;
+          margin-bottom: 0;
+        }
+        .footer {
+          margin-top: 7px;
+          padding-top: 7px;
+        }
+        .topic-hero {
+          padding-top: 18px;
+        }
+        .topic-art {
+          width: 95px;
+          height: 95px;
+          margin-bottom: 12px;
+        }
+        .topic-art svg {
+          width: 74px;
+          height: 74px;
+        }
+        .empty {
+          margin-top: 18px;
+          padding-top: 12px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 550px) {
+        .app {
+          width: 100%;
+          max-width: 900px;
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        #home {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          grid-template-rows: auto auto minmax(130px, 1fr);
+          column-gap: 25px;
+        }
+        .hero {
+          grid-column: 1;
+          grid-row: 1;
+          padding-top: 5px;
+        }
+        .hero h1 {
+          font-size: 30px;
+        }
+        .hero .eyebrow {
+          font-size: 8px;
+          margin-bottom: 4px;
+        }
+        .hero .subtitle {
+          font-size: 12px;
+          margin-top: 5px;
+        }
+        .fan-label {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        .stage {
+          grid-column: 1;
+          grid-row: 3;
+          min-height: 130px;
+          max-height: none;
+        }
+        .hub-caption {
+          display: none;
+        }
+        .controls {
+          grid-column: 2;
+          grid-row: 1 / 4;
+          align-self: center;
+        }
+        .selection .name {
+          font-size: 30px;
+        }
+        .footer {
+          padding-top: 5px;
+          margin-top: 5px;
+        }
+        .topic {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 24px;
+          padding-top: 0;
+        }
+        .back {
+          grid-column: 1 / -1;
+        }
+        .topic-hero {
+          padding: 0;
+        }
+        .topic-art {
+          width: 65px;
+          height: 65px;
+          margin-bottom: 5px;
+        }
+        .topic-art svg {
+          width: 55px;
+          height: 55px;
+        }
+        .topic h2 {
+          font-size: 29px;
+          margin-top: 0;
+        }
+        .topic-desc {
+          font-size: 12px;
+          margin-top: 5px;
+        }
+        .empty {
+          align-self: center;
+          margin-top: 0;
+        }
+      }
+      @media (max-height: 600px) {
+        .welcome .stage {
+          width: 190px;
+          height: 190px;
+        }
+        .welcome .hero {
+          top: max(80px, calc(50% - 195px));
+        }
+        .welcome .hub-caption {
+          top: calc(50% + 100px);
+        }
+        .welcome .welcome-hint {
+          top: calc(50% + 140px);
+          font-size: 10px;
+          line-height: 1.4;
+        }
+        .welcome-hint span {
+          font-size: 9px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 550px) {
+        .welcome .hero {
+          left: 20px;
+          right: auto;
+          width: 29%;
+          top: 38%;
+          text-align: left;
+        }
+        .welcome .hero h1 {
+          font-size: 27px;
+        }
+        .welcome .hero .eyebrow {
+          font-size: 8px;
+          letter-spacing: 1px;
+        }
+        .welcome .hub-caption {
+          left: 70%;
+          top: 42%;
+          right: 15px;
+          font-size: 9px;
+        }
+        .welcome .welcome-hint {
+          left: 85%;
+          width: 25%;
+          top: 57%;
+          font-size: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          animation-duration: 1ms !important;
+          animation-delay: 0ms !important;
+          transition-duration: 1ms !important;
+        }
+        .splash-title,
+        .splash p {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app welcome" id="app">
+      <header class="header">
+        <button class="brand" id="brand" aria-label="KryziBooks, trang chính">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path
+              d="M16 8C11 5 6 5 3 7v19c4-2 8-1 13 2 5-3 9-4 13-2V7c-3-2-8-2-13 1Zm0 0v20"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>Kryzi<em>Books</em></span>
+        </button>
+        <span class="edition">VŨ TRỤ TÒ MÒ <i></i></span>
+      </header>
 
-<section id="home">
-<div class="hero">
-<p class="eyebrow" id="eyebrow"><b>✦</b> MỘT HÀNH TRÌNH DÀNH RIÊNG CHO BẠN</p>
-<h1 id="title" tabindex="-1">Chào mừng bạn.</h1>
-<p class="subtitle" id="subtitle">Một thế giới mới đang đợi sự tò mò của bạn.</p>
-</div>
-<div class="fan-label"><span id="fan-label">CHƯƠNG ĐẦU TIÊN</span><span class="count" id="count">✦</span></div>
-<div class="stage" id="stage" aria-label="Vòng chọn chủ đề">
-<div class="welcome-art" aria-hidden="true"><svg viewBox="0 0 320 320" fill="none">
-<defs><radialGradient id="welcome-glow"><stop stop-color="#a5efd1" stop-opacity=".18"/><stop offset="1" stop-color="#a5efd1" stop-opacity="0"/></radialGradient></defs>
-<circle cx="160" cy="160" r="156" fill="url(#welcome-glow)"/>
-<circle cx="160" cy="160" r="121" stroke="#719d83" stroke-opacity=".55"/>
-<circle cx="160" cy="160" r="109" stroke="#b4d6b8" stroke-opacity=".36" stroke-dasharray="2 9"/>
-<circle cx="160" cy="160" r="78" stroke="#719d83" stroke-opacity=".6"/>
-<path d="M160 25v20m0 230v20M25 160h20m230 0h20m-230-95 15 15m160 160 15 15m0-190-15 15M80 240l-15 15" stroke="#d8c48d" stroke-width="1.5"/>
-<g transform="translate(128 28)" stroke="#e3e9cd" stroke-width="1.6" stroke-linejoin="round"><path d="M32 12C21 5 10 6 2 10v32c10-4 20-3 30 4V12Z" fill="#294b3b"/><path d="M32 12c11-7 22-6 30-2v32c-10-4-20-3-30 4V12Z" fill="#52735a"/><path d="M12 17c5-1 9 0 13 2m14 0c4-2 8-3 13-2"/></g>
-<g fill="#e4d29c"><path d="m46 121 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path d="m270 196 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><circle cx="251" cy="92" r="3"/><circle cx="80" cy="243" r="3"/></g>
-<path d="m160 258 6 9-6 9-6-9Z" fill="#a5efd1"/><path d="M95 106a80 80 0 0 1 18-17m94 143a80 80 0 0 0 18-17" stroke="#a5efd1" stroke-width="2" stroke-linecap="round"/>
-</svg></div>
-<div class="arc-clip" aria-hidden="true"><div class="arc"></div><div class="arc inner"></div><div class="ticks"></div></div>
-<div class="beam" aria-hidden="true"></div>
-<div class="marker" aria-hidden="true"></div>
-<div id="slots"></div>
-<button class="hub" id="hub" aria-label="Giữ nút giữa để khởi động vòng xoay" aria-describedby="hub-help">
-<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 6 5 12 13 6-13 5-5 13-5-13-13-5 13-6 5-12Z" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>
-</button>
-</div>
-<p class="hub-caption" id="hub-help"><strong>GIỮ NÚT GIỮA</strong> · KHỞI ĐỘNG HÀNH TRÌNH</p>
-<p class="welcome-hint" id="welcome-hint"><span>MỘT CHẠM, MỘT THẾ GIỚI MỚI</span>Giữ nút tròn để các chương xuất hiện.<br>Buông tay để khám phá giao diện chính.</p>
+      <section id="home">
+        <div class="hero">
+          <p class="eyebrow" id="eyebrow">
+            <b>✦</b> MỘT HÀNH TRÌNH DÀNH RIÊNG CHO BẠN
+          </p>
+          <h1 id="title" tabindex="-1">Chào mừng bạn.</h1>
+          <p class="subtitle" id="subtitle">
+            Một thế giới mới đang đợi sự tò mò của bạn.
+          </p>
+        </div>
+        <div class="fan-label">
+          <span id="fan-label">CHƯƠNG ĐẦU TIÊN</span
+          ><span class="count" id="count">✦</span>
+        </div>
+        <div
+          class="stage"
+          id="stage"
+          role="group"
+          aria-label="Bộ thẻ chủ đề"
+          aria-describedby="drag-hint"
+        >
+          <div class="welcome-art" aria-hidden="true">
+            <svg viewBox="0 0 320 320" fill="none">
+              <defs>
+                <radialGradient id="welcome-glow">
+                  <stop stop-color="#a5efd1" stop-opacity=".18" />
+                  <stop offset="1" stop-color="#a5efd1" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="160" cy="160" r="156" fill="url(#welcome-glow)" />
+              <circle
+                cx="160"
+                cy="160"
+                r="121"
+                stroke="#719d83"
+                stroke-opacity=".55"
+              />
+              <circle
+                cx="160"
+                cy="160"
+                r="109"
+                stroke="#b4d6b8"
+                stroke-opacity=".36"
+                stroke-dasharray="2 9"
+              />
+              <circle
+                cx="160"
+                cy="160"
+                r="78"
+                stroke="#719d83"
+                stroke-opacity=".6"
+              />
+              <path
+                d="M160 25v20m0 230v20M25 160h20m230 0h20m-230-95 15 15m160 160 15 15m0-190-15 15M80 240l-15 15"
+                stroke="#d8c48d"
+                stroke-width="1.5"
+              />
+              <g
+                transform="translate(128 28)"
+                stroke="#e3e9cd"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M32 12C21 5 10 6 2 10v32c10-4 20-3 30 4V12Z"
+                  fill="#294b3b"
+                />
+                <path
+                  d="M32 12c11-7 22-6 30-2v32c-10-4-20-3-30 4V12Z"
+                  fill="#52735a"
+                />
+                <path d="M12 17c5-1 9 0 13 2m14 0c4-2 8-3 13-2" />
+              </g>
+              <g fill="#e4d29c">
+                <path d="m46 121 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" />
+                <path d="m270 196 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" />
+                <circle cx="251" cy="92" r="3" />
+                <circle cx="80" cy="243" r="3" />
+              </g>
+              <path d="m160 258 6 9-6 9-6-9Z" fill="#a5efd1" />
+              <path
+                d="M95 106a80 80 0 0 1 18-17m94 143a80 80 0 0 0 18-17"
+                stroke="#a5efd1"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <div id="slots"></div>
+          <button
+            class="hub"
+            id="hub"
+            aria-label="Mở bộ thẻ chủ đề"
+            aria-describedby="hub-help"
+          >
+            <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path
+                d="m24 6 5 12 13 6-13 5-5 13-5-13-13-5 13-6 5-12Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <circle cx="24" cy="24" r="4" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <p class="hub-caption" id="hub-help">
+          <strong>CHẠM ĐỂ BẮT ĐẦU</strong> · MỞ BỘ THẺ CHỦ ĐỀ
+        </p>
+        <p class="welcome-hint" id="welcome-hint">
+          <span>MỘT CHẠM, MỘT THẾ GIỚI MỚI</span>Chạm nút tròn để mở bộ thẻ.<br />Kéo
+          thẻ lên hoặc xuống để đổi chương.
+        </p>
 
-<div class="controls" id="controls">
-<button class="selection" id="selection" aria-label="Mở chủ đề đang chọn">
-<span class="kicker" id="selected-kicker"></span>
-<span class="name" id="selected-name"></span>
-<span class="description" id="selected-description"></span>
-<span class="enter" id="selected-action">Chạm để khám phá ↗</span>
-</button>
-<div class="dots" id="dots" aria-hidden="true"></div>
-<div class="navline">
-<button class="nav" id="previous" aria-label="Chủ đề trước">‹</button>
-<div class="slider-area"><div class="slider-track" id="slider-track"><button class="slider-handle" id="slider" type="button" role="slider" aria-label="Gạt trái hoặc phải để xoay đều" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" aria-valuetext="Dừng" aria-orientation="horizontal" aria-describedby="slider-help"><svg viewBox="0 0 28 20" fill="none" aria-hidden="true"><path d="m5 5-4 5 4 5m18-10 4 5-4 5M10 5v10m4-10v10m4-10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-<button class="nav" id="next" aria-label="Chủ đề tiếp theo">›</button>
-</div>
-<p class="slider-help" id="slider-help">Gạt để xoay đều · Giữ ở mép để xoay tiếp<br>Vuốt trực tiếp thẻ để tăng tốc theo tay.</p>
-</div>
-</section>
+        <div class="controls" id="controls">
+          <button
+            class="selection"
+            id="selection"
+            aria-label="Mở chủ đề đang chọn"
+          >
+            <span class="kicker" id="selected-kicker"></span>
+            <span class="name" id="selected-name"></span>
+            <span class="description" id="selected-description"></span>
+            <span class="enter" id="selected-action">Chạm để khám phá ↗</span>
+          </button>
+          <div class="dots" id="dots" aria-hidden="true"></div>
+          <div class="navline">
+            <button class="nav" id="previous" aria-label="Chủ đề trước">
+              ‹
+            </button>
+            <p class="drag-hint" id="drag-hint">
+              <span>KÉO LÊN / XUỐNG</span>Đổi chương
+            </p>
+            <button class="nav" id="next" aria-label="Chủ đề tiếp theo">
+              ›
+            </button>
+          </div>
+        </div>
+      </section>
 
-<section class="topic" id="topic" aria-labelledby="topic-title" hidden>
-<button class="back" id="back">← <span>Quay lại vòng chọn</span></button>
-<div class="topic-hero">
-<div class="topic-art" id="topic-art" aria-hidden="true"></div>
-<p class="eyebrow" id="topic-kicker"></p>
-<h2 id="topic-title" tabindex="-1"></h2>
-<p class="topic-desc" id="topic-description"></p>
-</div>
-<div class="empty"><p>Một chương mới đang được viết.</p><small>Nội dung cho chủ đề này đang được chuẩn bị.<br>Bạn có thể quay lại khám phá các chủ đề khác.</small></div>
-</section>
+      <section class="topic" id="topic" aria-labelledby="topic-title" hidden>
+        <button class="back" id="back">← <span>Quay lại bộ thẻ</span></button>
+        <div class="topic-hero">
+          <div class="topic-art" id="topic-art" aria-hidden="true"></div>
+          <p class="eyebrow" id="topic-kicker"></p>
+          <h2 id="topic-title" tabindex="-1"></h2>
+          <p class="topic-desc" id="topic-description"></p>
+        </div>
+        <div class="empty">
+          <p>Một chương mới đang được viết.</p>
+          <small
+            >Nội dung cho chủ đề này đang được chuẩn bị.<br />Bạn có thể quay
+            lại khám phá các chủ đề khác.</small
+          >
+        </div>
+      </section>
 
-<footer class="footer"><span>KRYZIBOOKS</span><span>MỞ MỘT CHƯƠNG MỚI ↗</span></footer>
-<p class="sr" id="status" role="status" aria-live="polite"></p>
-<div class="toast" id="toast" role="status"></div>
+      <footer class="footer">
+        <span>KRYZIBOOKS</span><span>MỞ MỘT CHƯƠNG MỚI ↗</span>
+      </footer>
+      <p class="sr" id="status" role="status" aria-live="polite"></p>
+      <div class="toast" id="toast" role="status"></div>
 
-<section class="splash" id="splash" aria-label="KryziBooks đang khởi động">
-<svg class="splash-mark" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-<path d="M48 29c-12-8-25-8-35-3v43c11-5 23-4 35 4V29Z" fill="#f4efdf" stroke="#fff9eb" stroke-width="2"/>
-<path d="M48 29c12-8 25-8 35-3v43c-11-5-23-4-35 4V29Z" fill="#c5e7d6" stroke="#eaffef" stroke-width="2"/>
-<path d="M48 30v43" stroke="#d6b66c" stroke-width="3"/>
-<path d="m70 10 3.4 7 7.6 1-5.5 5.5 1.3 7.5-6.8-3.5-6.8 3.5 1.3-7.5L59 18l7.6-1L70 10Z" fill="#efd18a"/>
-</svg>
-<h2 class="splash-title">Kryzi<span>Books</span></h2>
-<p>Mỗi trang sách, một hành trình.</p>
-</section>
-</main>
+      <section
+        class="splash"
+        id="splash"
+        aria-label="KryziBooks đang khởi động"
+      >
+        <svg
+          class="splash-mark"
+          viewBox="0 0 96 96"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M48 29c-12-8-25-8-35-3v43c11-5 23-4 35 4V29Z"
+            fill="#f4efdf"
+            stroke="#fff9eb"
+            stroke-width="2"
+          />
+          <path
+            d="M48 29c12-8 25-8 35-3v43c-11-5-23-4-35 4V29Z"
+            fill="#c5e7d6"
+            stroke="#eaffef"
+            stroke-width="2"
+          />
+          <path d="M48 30v43" stroke="#d6b66c" stroke-width="3" />
+          <path
+            d="m70 10 3.4 7 7.6 1-5.5 5.5 1.3 7.5-6.8-3.5-6.8 3.5 1.3-7.5L59 18l7.6-1L70 10Z"
+            fill="#efd18a"
+          />
+        </svg>
+        <h2 class="splash-title">Kryzi<span>Books</span></h2>
+        <p>Mỗi trang sách, một hành trình.</p>
+      </section>
+    </main>
 
-<script>
-(()=>{
-"use strict";
-const $=id=>document.getElementById(id);
-const app=$("app"),home=$("home"),topicView=$("topic"),hub=$("hub"),slider=$("slider");
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const topics=[
-{id:"ai",name:"AI",kicker:"MỞ RỘNG KHẢ NĂNG",desc:"Một góc nhìn mới. Một ý tưởng vượt xa giới hạn.",accent:"#a5efd1"},
-{id:"code",name:"Code",kicker:"BIẾN Ý TƯỞNG THÀNH THỰC TẾ",desc:"Bắt đầu từ một dòng code. Tạo nên điều của riêng bạn.",accent:"#a6d5ff"},
-{id:"game",name:"Game",kicker:"BƯỚC VÀO MỘT THẾ GIỚI KHÁC",desc:"Những thử thách mới và cuộc phiêu lưu mang dấu ấn của bạn.",accent:"#d9b5ff"},
-{id:"education",name:"Education",kicker:"NUÔI DƯỠNG SỰ TÒ MÒ",desc:"Mỗi điều vừa học là một cánh cửa vừa mở.",accent:"#efda9c"},
-{id:"music",name:"Music",kicker:"THEO NHỊP CỦA BẠN",desc:"Một giai điệu, một cảm xúc, một khoảng trời riêng.",accent:"#ffb8b2"},
-{id:"food",name:"Ẩm thực",kicker:"KHÁM PHÁ BẰNG VỊ GIÁC",desc:"Những hương vị mới và câu chuyện phía sau mỗi món ăn.",accent:"#ffd0a0"},
-{id:"soon",name:"Coming soon",kicker:"CHƯƠNG TIẾP THEO",desc:"Một thế giới mới đang được chuẩn bị. Hẹn bạn sớm nhé.",accent:"#c7d2df"}
-];
-const art=[
-`<g fill="none" stroke="#a5efd1" stroke-width="1.8"><path d="M24 15h24l9 10v24l-9 9H24l-9-9V25Z" fill="#244d40"/><path d="M27 8v7m10-7v7m10-7v7M27 58v7m10-7v7m10-7v7M8 27h7m-7 10h7m-7 10h7m43-20h7m-7 10h7m-7 10h7"/><path d="m27 30 9-8 10 9-3 13-13 4-7-9Z"/><path d="m27 30 16 14M36 22l-6 26m-7-9 23-8"/></g><circle cx="36" cy="35" r="4" fill="#d8ffe9"/><circle cx="57" cy="15" r="5" fill="#efda9c"/>`,
-`<rect x="8" y="13" width="58" height="46" rx="10" fill="#1d3549" stroke="#a6d5ff" stroke-width="1.6"/><path d="M9 25h56" stroke="#6088a6"/><circle cx="17" cy="19" r="2" fill="#ffb8b2"/><circle cx="24" cy="19" r="2" fill="#efda9c"/><circle cx="31" cy="19" r="2" fill="#a5efd1"/><path d="m27 34-8 7 8 7m20-14 8 7-8 7M40 31l-6 20" fill="none" stroke="#b6e0ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 64h34" stroke="#5e84a0" stroke-width="2" stroke-linecap="round"/>`,
-`<path d="M23 25h28c8 0 12 12 14 24 2 11-5 14-12 7l-6-6H27l-6 6c-7 7-14 4-12-7 2-12 6-24 14-24Z" fill="#352c54" stroke="#d9b5ff" stroke-width="1.8"/><path d="M24 33v15m-7.5-7.5h15" stroke="#e7d2ff" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="35" r="3" fill="#ffc8ec"/><circle cx="56" cy="43" r="3" fill="#a5efd1"/><path d="m36 10 2.5 5.5 6 .7-4.5 4 .9 6-4.9-2.9-4.9 2.9.9-6-4.5-4 6-.7Z" fill="#efda9c"/>`,
-`<path d="m12 42 24-10 27 11-25 13Z" fill="#c2a467" stroke="#efda9c" stroke-width="1.5"/><path d="m12 49 26 13 25-13" fill="none" stroke="#b9d9ce" stroke-width="3" stroke-linecap="round"/><path d="M36 21c-10-7-20-7-25-4v25c7-2 16 0 25 6 9-6 18-8 25-6V17c-5-3-15-3-25 4Z" fill="#f0e5bc" stroke="#fff3cb" stroke-width="1.5"/><path d="M36 21v27m-19-24c5-1 9 0 13 3m12 0c4-3 8-4 13-3" fill="none" stroke="#a38f62" stroke-width="1.5"/><path d="m60 5 1.8 4 4.2 1-4.2 1-1.8 4-1.8-4-4.2-1 4.2-1Z" fill="#a5efd1"/>`,
-`<circle cx="34" cy="37" r="25" fill="#2c2934" stroke="#f1b3b3" stroke-width="1.7"/><circle cx="34" cy="37" r="20" fill="none" stroke="#8f616e"/><circle cx="34" cy="37" r="16" fill="none" stroke="#624d5f"/><circle cx="34" cy="37" r="9" fill="#d98f9e"/><circle cx="34" cy="37" r="3" fill="#fff0cb"/><path d="M57 18v28m0-23 12-3V9l-12 3" fill="#ffcdba" stroke="#ffcdba" stroke-width="2" stroke-linejoin="round"/><ellipse cx="52" cy="47" rx="6" ry="4" fill="#ffcdba"/><path d="M17 20a22 22 0 0 1 12-5" fill="none" stroke="#ffe0da" stroke-width="2" stroke-linecap="round"/>`,
-`<path d="M11 36h52c-1 17-11 26-26 26S12 53 11 36Z" fill="#5d3b29" stroke="#ffd0a0" stroke-width="1.8"/><ellipse cx="37" cy="36" rx="26" ry="7" fill="#e9b174" stroke="#ffe0b5" stroke-width="1.5"/><path d="M15 35c8-6 16 3 24-2s15 2 20 2" fill="none" stroke="#8ba47a" stroke-width="3"/><path d="M25 25c-9-9 8-9 0-18m12 17c-9-9 8-9 0-18m12 19c-9-9 8-9 0-18" fill="none" stroke="#ffe0b5" stroke-width="2" stroke-linecap="round"/><path d="M26 66h23" stroke="#ffd0a0" stroke-width="2" stroke-linecap="round"/>`,
-`<circle cx="37" cy="36" r="25" fill="none" stroke="#b1c4cf" stroke-width="1.5" stroke-dasharray="3 5"/><path d="m17 34 32-18 7 13-32 18Z" fill="#384c5e" stroke="#d6e4ec" stroke-width="1.5"/><path d="m34 43 3 5-12 17m12-17 12 17m-12-17v18" fill="none" stroke="#a9becc" stroke-width="2" stroke-linecap="round"/><path d="m59 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#efda9c"/><circle cx="14" cy="15" r="2" fill="#d6e4ec"/>`
-];
-const svg=i=>`<svg viewBox="0 0 74 74" aria-hidden="true">${art[i]}</svg>`;
-const wrap=n=>((Math.round(n)%topics.length)+topics.length)%topics.length;
-const ORBIT_SPEED=.92,COAST_FRICTION=5,MAX_SWIPE_SPEED=14;
-let mode="splash",raw=0,selected=-1,held=false,heldPointer=null,orbitFromWelcome=false;
-let sliderHeld=false,sliderDrag=null,sliderDirection=0,sliderPosition=.5,sliderKey=null;
-let cardDrag=null,coastVelocity=0,cardClickBlockedUntil=0,hubClickBlockedUntil=0;
-let frame=0,lastTime=null;
-let revealTimer=0,toastTimer=0,pendingOpen=null,routeTimer=0;
-const slots=topics.map((t,i)=>{
- const el=document.createElement("div");el.className="slot";
- const button=document.createElement("button");button.type="button";button.className="card"+(i===6?" coming":"");button.setAttribute("aria-label",t.name+(i===6?", sắp ra mắt":""));
- button.innerHTML=svg(i);const label=document.createElement("span");label.className="card-label";label.textContent=t.name;button.append(label);
-  button.addEventListener("click",event=>{
-    if(performance.now()<cardClickBlockedUntil){event.preventDefault();return}
-    if(!cardDrag&&(mode==="home"||mode==="deploying"))open(i);
-  });
- el.append(button);$("slots").append(el);return el;
-});
-const dots=topics.map(()=>{const dot=document.createElement("span");dot.className="dot";$("dots").append(dot);return dot});
-function announce(text){$("status").textContent=text}
-function render(){
-  const width=$("stage").clientWidth||344;
-  const stage=$("stage"),stageHeight=stage.clientHeight||310;
-  // Fit the whole cluster together; shrinking only the orbit covers the hub.
-  const fit=Math.min(1,Math.max(.5,(stageHeight-16)/178));
-  const cardHeight=98*fit,hubSize=78*fit,pivot=34*fit;
-  for(const [name,value] of Object.entries({"--card-width":73*fit,"--card-height":cardHeight,"--hub-size":hubSize,"--orbit-bottom":pivot,"--card-art":49*fit,"--card-label":Math.max(8,9*fit),"--card-gap":5*fit,"--card-padding":7*fit}))stage.style.setProperty(name,value+"px");
-  const clearance=hubSize+cardHeight/2-pivot+8;
-  const radius=Math.max(clearance,Math.min(width*.39,stageHeight-pivot-cardHeight/2-8));
- const nearest=wrap(raw);
- slots.forEach((el,i)=>{
-    const relative=(((i-raw+topics.length/2)%topics.length+topics.length)%topics.length)-topics.length/2;
-   const angle=relative*31*Math.PI/180;
-   const visible=Math.abs(relative)<2.75;
-    el.style.setProperty("--x",Math.sin(angle)*radius+"px");
-    el.style.setProperty("--y",-Math.cos(angle)*radius+"px");
-   el.style.setProperty("--tilt",relative*10+"deg");
-   el.style.setProperty("--visible",visible?1:0);
-   el.style.setProperty("--layer",10-Math.round(Math.abs(relative)*2));
-   el.style.pointerEvents=visible?"auto":"none";
-   const button=el.firstElementChild;
-   button.tabIndex=visible&&(mode==="home"||mode==="deploying")?0:-1;
-    button.setAttribute("aria-hidden",String(!visible||!["home","deploying"].includes(mode)));
-   el.classList.toggle("active",i===nearest);
- });
-  app.style.setProperty("--turn",-raw*31+"deg");
-   renderSlider();
- if(selected!==nearest){
-   selected=nearest;const t=topics[selected];
-   app.style.setProperty("--accent",t.accent);
-   $("selected-name").textContent=t.name;
-   $("selected-kicker").textContent=t.kicker;
-   $("selected-description").textContent=t.desc;
-   $("selected-action").textContent=selected===6?"Một thế giới mới sắp ra mắt":"Chạm để khám phá ↗";
-   $("selection").setAttribute("aria-label","Khám phá "+t.name);
-    $("count").textContent=String(selected+1).padStart(2,"0")+" / 07";
-   dots.forEach((d,i)=>d.classList.toggle("active",i===selected));
-   if(mode!=="welcome"&&mode!=="splash")announce(t.name+", "+(selected+1)+" trên 7");
- }
-}
-function showToast(text){
- clearTimeout(toastTimer);$("toast").textContent=text;$("toast").classList.add("show");
- toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2800);
-}
-function reveal(spin=false){
- if(mode!=="welcome")return;
- mode="deploying";app.classList.remove("welcome");
- $("welcome-hint").hidden=true;
- $("title").textContent="Bạn muốn gì?";
- $("subtitle").textContent="Đi theo điều khiến bạn tò mò.";
- $("eyebrow").innerHTML="<b>✦</b> KHÁM PHÁ THEO CÁCH CỦA BẠN";
- $("title").classList.remove("text-change");void $("title").offsetWidth;$("title").classList.add("text-change");
- $("fan-label").textContent="CHỌN MỘT THẾ GIỚI";
-  $("hub-help").innerHTML="<strong>GIỮ ĐỂ XOAY</strong> · BUÔNG ĐỂ MỞ";
-  hub.setAttribute("aria-label","Giữ để xoay đều, buông để mở chủ đề");
- slots.forEach((el,i)=>{
-   const distance=Math.abs(((i-wrap(raw)+10.5)%7)-3.5);
-   el.style.setProperty("--delay",(reduce?0:distance*95)+"ms");
-   el.style.setProperty("--drift",(i%2?35:-35)+"px");
- });
- app.classList.add("has-cards");render();
- $("count").textContent=String(wrap(raw)+1).padStart(2,"0")+" / 07";
- clearTimeout(revealTimer);
- revealTimer=setTimeout(()=>{
-   if(mode!=="deploying")return;
-   mode="home";render();
-   if(pendingOpen!==null){const target=pendingOpen;pendingOpen=null;open(target)}
- },reduce?15:1320);
- if(spin)startLoop();
-}
-function tick(time){
-  frame=0;const dt=lastTime===null?0:Math.max(0,(time-lastTime)/1000);lastTime=time;
-  if(held)raw+=dt*ORBIT_SPEED;
-  else if(sliderHeld)raw+=dt*ORBIT_SPEED*sliderDirection;
-  else if(Math.abs(coastVelocity)>.025){
-    const decay=Math.exp(-COAST_FRICTION*dt);
-    raw+=coastVelocity*(1-decay)/COAST_FRICTION;coastVelocity*=decay;
-    if(Math.abs(coastVelocity)<=.025){coastVelocity=0;app.classList.remove("coasting")}
-  }
-  render();
-  if(held||(sliderHeld&&sliderDirection)||coastVelocity)frame=requestAnimationFrame(tick);
-  else lastTime=null;
-}
-function startLoop(){if(!frame){lastTime=null;frame=requestAnimationFrame(tick)}}
-function stopLoop(){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=null}
-function stopCoast(){coastVelocity=0;app.classList.remove("coasting");if(!held&&!sliderHeld)stopLoop()}
-function snap(){raw=wrap(raw);render()}
-function beginOrbit(){
-   if(!["welcome","home","deploying"].includes(mode)||held||sliderHeld||cardDrag||pendingOpen!==null)return;
-  stopCoast();orbitFromWelcome=mode==="welcome";
-  held=true;app.classList.add("spinning");
- if(mode==="welcome")reveal(true);
- startLoop();
-}
-function finishOrbit(cancelled=false){
-  if(!held)return;
-  held=false;app.classList.remove("spinning");
-  const fromWelcome=orbitFromWelcome;orbitFromWelcome=false;hubClickBlockedUntil=performance.now()+450;
-  const pointer=heldPointer;heldPointer=null;
-  if(pointer!==null&&hub.hasPointerCapture?.(pointer))hub.releasePointerCapture(pointer);
-  stopLoop();
-  if(!cancelled&&!fromWelcome){snap();open(wrap(raw))}
-}
-hub.addEventListener("pointerdown",event=>{
- if(event.button!==0||event.isPrimary===false)return;
-  if(!["welcome","home","deploying"].includes(mode)||held||sliderHeld||cardDrag)return;
- event.preventDefault();heldPointer=event.pointerId;hub.setPointerCapture?.(event.pointerId);beginOrbit();
-});
-hub.addEventListener("pointerup",event=>{if(event.pointerId===heldPointer){event.preventDefault();finishOrbit()}});
-hub.addEventListener("pointercancel",event=>{if(event.pointerId===heldPointer)finishOrbit(true)});
-hub.addEventListener("lostpointercapture",event=>{if(event.target===hub&&event.pointerId===heldPointer)finishOrbit(true)});
-hub.addEventListener("click",event=>{
-  event.preventDefault();
-  if(performance.now()<hubClickBlockedUntil)return;
-  if(mode==="welcome")reveal();
-  else if(mode==="home"&&!held&&!sliderHeld&&!cardDrag)open(wrap(raw));
-});
-hub.addEventListener("keydown",event=>{
- if((event.key===" "||event.key==="Enter")&&!event.repeat){event.preventDefault();beginOrbit()}
-});
-hub.addEventListener("keyup",event=>{
- if(event.key===" "||event.key==="Enter"){event.preventDefault();finishOrbit()}
-});
-hub.addEventListener("blur",()=>finishOrbit(true));
-function railTravel(){return Math.max(0,$("slider-track").clientWidth-slider.offsetWidth)}
-function renderSlider(){
-  slider.style.setProperty("--thumb-x",sliderPosition*railTravel()+"px");
-  slider.setAttribute("aria-valuenow",String(sliderDirection));
-  slider.setAttribute("aria-valuetext",sliderDirection<0?"Xoay trái, tốc độ đều":sliderDirection>0?"Xoay phải, tốc độ đều":"Dừng");
-}
-function beginSlider(event){
-   if(mode!=="home"||held||sliderHeld||cardDrag||event.button!==0||event.isPrimary===false)return;
-  const travel=railTravel();if(travel<=0)return;
-   event.preventDefault();stopCoast();sliderHeld=true;sliderDirection=0;
-   sliderDrag={pointer:event.pointerId,x:event.clientX,lastX:event.clientX,position:sliderPosition,travel};
-  app.classList.add("sliding");slider.focus({preventScroll:true});
-  slider.setPointerCapture?.(event.pointerId);
-}
-function moveSlider(event){
-   if(!sliderHeld||!sliderDrag||event.pointerId!==sliderDrag.pointer)return;
-  event.preventDefault();
-   const dx=event.clientX-sliderDrag.lastX;
-   sliderPosition=Math.max(0,Math.min(1,sliderDrag.position+(event.clientX-sliderDrag.x)/sliderDrag.travel));
-   // The rail selects direction, never angular displacement or finger speed.
-   if(Math.abs(dx)>.1){sliderDirection=Math.sign(dx);sliderDrag={...sliderDrag,lastX:event.clientX};startLoop()}
-   renderSlider();
-}
-function endSlider(event,cancelled=false){
-  if(!sliderHeld)return;
-   if(event&&(!sliderDrag||event.pointerId!==sliderDrag.pointer))return;
-  if(event&&!cancelled)moveSlider(event);
-   const pointer=sliderDrag?.pointer;sliderHeld=false;sliderDrag=null;sliderDirection=0;sliderKey=null;
-  app.classList.remove("sliding");
-   if(pointer!==undefined&&slider.hasPointerCapture?.(pointer))slider.releasePointerCapture(pointer);
-   stopLoop();renderSlider();
-}
-slider.addEventListener("pointerdown",beginSlider);
-window.addEventListener("pointermove",moveSlider,{passive:false});
-window.addEventListener("pointerup",endSlider);
-window.addEventListener("pointercancel",event=>endSlider(event,true));
-slider.addEventListener("lostpointercapture",event=>endSlider(event,true));
-slider.addEventListener("click",event=>event.preventDefault());
-slider.addEventListener("keydown",event=>{
-   const directions={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1};
-   if(mode!=="home"||held||cardDrag||sliderDrag||!Object.hasOwn(directions,event.key))return;
-   event.preventDefault();if(event.repeat)return;
-   stopCoast();sliderHeld=true;sliderKey=event.key;sliderDirection=directions[event.key];
-   sliderPosition=sliderDirection>0?1:0;app.classList.add("sliding");renderSlider();startLoop();
-});
-slider.addEventListener("keyup",event=>{if(event.key===sliderKey){event.preventDefault();endSlider()}});
-slider.addEventListener("blur",()=>endSlider());
-function beginCardDrag(event){
-  if(mode!=="home"||held||sliderHeld||cardDrag||event.button!==0||event.isPrimary===false)return;
-  const card=event.target.closest?.(".card");if(!card)return;
-  stopCoast();cardClickBlockedUntil=0;
-  cardDrag={pointer:event.pointerId,startX:event.clientX,lastX:event.clientX,startRaw:raw,lastTime:performance.now(),velocity:0,moved:false,step:Math.max(30,($("stage").clientWidth||344)/4.3)};
-}
-function moveCardDrag(event){
-  if(!cardDrag||event.pointerId!==cardDrag.pointer)return;
-  const dx=event.clientX-cardDrag.startX;
-  if(!cardDrag.moved&&Math.abs(dx)<6)return;
-  event.preventDefault();
-  const now=performance.now(),elapsed=now-cardDrag.lastTime,delta=event.clientX-cardDrag.lastX;
-  let velocity=cardDrag.velocity;
-  if(delta&&elapsed>0)velocity=Math.max(-MAX_SWIPE_SPEED,Math.min(MAX_SWIPE_SPEED,-delta/cardDrag.step/(elapsed/1000)));
-  if(!cardDrag.moved){app.classList.add("dragging");$("stage").setPointerCapture?.(event.pointerId)}
-  raw=cardDrag.startRaw-dx/cardDrag.step;
-  cardDrag={...cardDrag,lastX:event.clientX,lastTime:delta?now:cardDrag.lastTime,velocity,moved:true};
-  render();
-}
-function endCardDrag(event,cancelled=false){
-  if(!cardDrag||(event&&event.pointerId!==cardDrag.pointer))return;
-  if(event&&!cancelled)moveCardDrag(event);
-  const drag=cardDrag;cardDrag=null;app.classList.remove("dragging");
-  if($("stage").hasPointerCapture?.(drag.pointer))$("stage").releasePointerCapture(drag.pointer);
-  if(drag.moved)cardClickBlockedUntil=performance.now()+450;
-  if(!cancelled&&!reduce&&drag.moved&&performance.now()-drag.lastTime<120&&Math.abs(drag.velocity)>.025){
-    coastVelocity=drag.velocity;app.classList.add("coasting");startLoop();
-  }
-}
-$("stage").addEventListener("pointerdown",beginCardDrag);
-window.addEventListener("pointermove",moveCardDrag,{passive:false});
-window.addEventListener("pointerup",event=>endCardDrag(event));
-window.addEventListener("pointercancel",event=>endCardDrag(event,true));
-$("stage").addEventListener("lostpointercapture",event=>{if(event.target===$("stage"))endCardDrag(event,true)});
-window.addEventListener("blur",()=>stopMotion());
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMotion()});
-function browse(delta){
-  if(mode!=="home"||held||sliderHeld||cardDrag)return;
-  stopCoast();
- raw=wrap(raw+delta);render();
-}
-$("previous").addEventListener("click",()=>browse(-1));
-$("next").addEventListener("click",()=>browse(1));
-$("selection").addEventListener("click",()=>open(wrap(raw)));
-function stopMotion(){
-  finishOrbit(true);endSlider();endCardDrag(null,true);stopCoast();
-  app.classList.remove("spinning","sliding","dragging","coasting");stopLoop();
-}
-function open(index,writeHistory=true){
- if(!["home","deploying"].includes(mode))return;
- if(index===6){showToast("Một thế giới mới đang được chuẩn bị. Hẹn bạn sớm nhé.");return}
- if(mode==="deploying"){pendingOpen=index;return}
- stopMotion();raw=index;render();mode="opening";
- slots.forEach((el,i)=>el.style.setProperty("--exit-delay",reduce?"0ms":Math.min(Math.abs(i-index),3)*45+"ms"));
- setTimeout(()=>{
-   if(mode!=="opening")return;
-   app.classList.add("leaving");
-   routeTimer=setTimeout(()=>{
-     if(mode!=="opening")return;
-     home.hidden=true;topicView.hidden=false;
-     const t=topics[index];$("topic-art").innerHTML=svg(index);
-     $("topic-title").textContent=t.name;$("topic-kicker").textContent=t.kicker;$("topic-description").textContent=t.desc;
-     app.style.setProperty("--accent",t.accent);
-     topicView.classList.remove("topic-exit");topicView.classList.add("topic-enter");
-     mode="topic";
-     if(writeHistory)history.pushState({kryzi:true},"","#"+t.id);
-     document.title=t.name+" · KryziBooks";
-     $("topic-title").focus({preventScroll:true});window.scrollTo(0,0);
-   },reduce?10:720);
- },reduce?0:80);
-}
-function returnHome(){
- if(mode!=="topic")return;
- mode="returning";topicView.classList.remove("topic-enter");topicView.classList.add("topic-exit");
- routeTimer=setTimeout(()=>{
-   topicView.hidden=true;home.hidden=false;
-   app.classList.remove("has-cards","leaving");
-   void app.offsetWidth;
-   slots.forEach((el,i)=>el.style.setProperty("--delay",(reduce?0:Math.abs(i-selected)*55)+"ms"));
-   app.classList.add("has-cards");mode="home";render();
-   document.title="KryziBooks · Bạn muốn gì?";
-   hub.focus({preventScroll:true});window.scrollTo(0,0);
- },reduce?5:380);
-}
-$("back").addEventListener("click",()=>{
- if(mode!=="topic")return;
- history.replaceState(null,"","#home");returnHome();
-});
-$("brand").addEventListener("click",()=>{
- if(mode==="topic"){history.replaceState(null,"","#home");returnHome()}
-});
-window.addEventListener("popstate",()=>{
- clearTimeout(routeTimer);pendingOpen=null;stopMotion();
- const index=topics.findIndex(t=>"#"+t.id===location.hash);
- if(mode==="opening"){app.classList.remove("leaving");mode="home";home.hidden=false;topicView.hidden=true}
- if(index>=0&&index<6){
-   if(mode==="topic"){topicView.hidden=true;home.hidden=false;mode="home"}
-   if(mode==="home")open(index,false);
- }else if(mode==="topic")returnHome();
-});
-window.addEventListener("resize",()=>{stopMotion();render()});
-function startIntro(){
-  app.hidden=false;$("splash").hidden=false;
- for(let i=0;i<10;i++){
- const star=document.createElement("span");star.className="star";star.textContent=i%3?"✦":"✧";
- star.style.left=(9+(i*23)%82)+"%";star.style.top=(13+(i*17)%72)+"%";
- star.style.setProperty("--d",(i*85)+"ms");$("splash").append(star);
- }
- render();
- setTimeout(()=>{
- $("splash").classList.add("out");
- setTimeout(()=>{
-   $("splash").hidden=true;mode="welcome";
-     render();$("title").classList.add("text-change");hub.focus({preventScroll:true});
- },reduce?5:650);
-},reduce?100:2450);
-}
-startIntro();
-})();
-</script>
-</body>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        const app = $("app"),
+          home = $("home"),
+          topicView = $("topic"),
+          hub = $("hub"),
+          stage = $("stage"),
+          slotLayer = $("slots");
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const topics = [
+          {
+            id: "ai",
+            name: "AI",
+            kicker: "MỞ RỘNG KHẢ NĂNG",
+            desc: "Một góc nhìn mới. Một ý tưởng vượt xa giới hạn.",
+            accent: "#a5efd1",
+          },
+          {
+            id: "code",
+            name: "Code",
+            kicker: "BIẾN Ý TƯỞNG THÀNH THỰC TẾ",
+            desc: "Bắt đầu từ một dòng code. Tạo nên điều của riêng bạn.",
+            accent: "#a6d5ff",
+          },
+          {
+            id: "game",
+            name: "Game",
+            kicker: "BƯỚC VÀO MỘT THẾ GIỚI KHÁC",
+            desc: "Những thử thách mới và cuộc phiêu lưu mang dấu ấn của bạn.",
+            accent: "#d9b5ff",
+          },
+          {
+            id: "education",
+            name: "Education",
+            kicker: "NUÔI DƯỠNG SỰ TÒ MÒ",
+            desc: "Mỗi điều vừa học là một cánh cửa vừa mở.",
+            accent: "#efda9c",
+          },
+          {
+            id: "music",
+            name: "Music",
+            kicker: "THEO NHỊP CỦA BẠN",
+            desc: "Một giai điệu, một cảm xúc, một khoảng trời riêng.",
+            accent: "#ffb8b2",
+          },
+          {
+            id: "food",
+            name: "Ẩm thực",
+            kicker: "KHÁM PHÁ BẰNG VỊ GIÁC",
+            desc: "Những hương vị mới và câu chuyện phía sau mỗi món ăn.",
+            accent: "#ffd0a0",
+          },
+          {
+            id: "soon",
+            name: "Coming soon",
+            kicker: "CHƯƠNG TIẾP THEO",
+            desc: "Một thế giới mới đang được chuẩn bị. Hẹn bạn sớm nhé.",
+            accent: "#c7d2df",
+          },
+        ];
+        const art = [
+          `<g fill="none" stroke="#a5efd1" stroke-width="1.8"><path d="M24 15h24l9 10v24l-9 9H24l-9-9V25Z" fill="#244d40"/><path d="M27 8v7m10-7v7m10-7v7M27 58v7m10-7v7m10-7v7M8 27h7m-7 10h7m-7 10h7m43-20h7m-7 10h7m-7 10h7"/><path d="m27 30 9-8 10 9-3 13-13 4-7-9Z"/><path d="m27 30 16 14M36 22l-6 26m-7-9 23-8"/></g><circle cx="36" cy="35" r="4" fill="#d8ffe9"/><circle cx="57" cy="15" r="5" fill="#efda9c"/>`,
+          `<rect x="8" y="13" width="58" height="46" rx="10" fill="#1d3549" stroke="#a6d5ff" stroke-width="1.6"/><path d="M9 25h56" stroke="#6088a6"/><circle cx="17" cy="19" r="2" fill="#ffb8b2"/><circle cx="24" cy="19" r="2" fill="#efda9c"/><circle cx="31" cy="19" r="2" fill="#a5efd1"/><path d="m27 34-8 7 8 7m20-14 8 7-8 7M40 31l-6 20" fill="none" stroke="#b6e0ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 64h34" stroke="#5e84a0" stroke-width="2" stroke-linecap="round"/>`,
+          `<path d="M23 25h28c8 0 12 12 14 24 2 11-5 14-12 7l-6-6H27l-6 6c-7 7-14 4-12-7 2-12 6-24 14-24Z" fill="#352c54" stroke="#d9b5ff" stroke-width="1.8"/><path d="M24 33v15m-7.5-7.5h15" stroke="#e7d2ff" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="35" r="3" fill="#ffc8ec"/><circle cx="56" cy="43" r="3" fill="#a5efd1"/><path d="m36 10 2.5 5.5 6 .7-4.5 4 .9 6-4.9-2.9-4.9 2.9.9-6-4.5-4 6-.7Z" fill="#efda9c"/>`,
+          `<path d="m12 42 24-10 27 11-25 13Z" fill="#c2a467" stroke="#efda9c" stroke-width="1.5"/><path d="m12 49 26 13 25-13" fill="none" stroke="#b9d9ce" stroke-width="3" stroke-linecap="round"/><path d="M36 21c-10-7-20-7-25-4v25c7-2 16 0 25 6 9-6 18-8 25-6V17c-5-3-15-3-25 4Z" fill="#f0e5bc" stroke="#fff3cb" stroke-width="1.5"/><path d="M36 21v27m-19-24c5-1 9 0 13 3m12 0c4-3 8-4 13-3" fill="none" stroke="#a38f62" stroke-width="1.5"/><path d="m60 5 1.8 4 4.2 1-4.2 1-1.8 4-1.8-4-4.2-1 4.2-1Z" fill="#a5efd1"/>`,
+          `<circle cx="34" cy="37" r="25" fill="#2c2934" stroke="#f1b3b3" stroke-width="1.7"/><circle cx="34" cy="37" r="20" fill="none" stroke="#8f616e"/><circle cx="34" cy="37" r="16" fill="none" stroke="#624d5f"/><circle cx="34" cy="37" r="9" fill="#d98f9e"/><circle cx="34" cy="37" r="3" fill="#fff0cb"/><path d="M57 18v28m0-23 12-3V9l-12 3" fill="#ffcdba" stroke="#ffcdba" stroke-width="2" stroke-linejoin="round"/><ellipse cx="52" cy="47" rx="6" ry="4" fill="#ffcdba"/><path d="M17 20a22 22 0 0 1 12-5" fill="none" stroke="#ffe0da" stroke-width="2" stroke-linecap="round"/>`,
+          `<path d="M11 36h52c-1 17-11 26-26 26S12 53 11 36Z" fill="#5d3b29" stroke="#ffd0a0" stroke-width="1.8"/><ellipse cx="37" cy="36" rx="26" ry="7" fill="#e9b174" stroke="#ffe0b5" stroke-width="1.5"/><path d="M15 35c8-6 16 3 24-2s15 2 20 2" fill="none" stroke="#8ba47a" stroke-width="3"/><path d="M25 25c-9-9 8-9 0-18m12 17c-9-9 8-9 0-18m12 19c-9-9 8-9 0-18" fill="none" stroke="#ffe0b5" stroke-width="2" stroke-linecap="round"/><path d="M26 66h23" stroke="#ffd0a0" stroke-width="2" stroke-linecap="round"/>`,
+          `<circle cx="37" cy="36" r="25" fill="none" stroke="#b1c4cf" stroke-width="1.5" stroke-dasharray="3 5"/><path d="m17 34 32-18 7 13-32 18Z" fill="#384c5e" stroke="#d6e4ec" stroke-width="1.5"/><path d="m34 43 3 5-12 17m12-17 12 17m-12-17v18" fill="none" stroke="#a9becc" stroke-width="2" stroke-linecap="round"/><path d="m59 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#efda9c"/><circle cx="14" cy="15" r="2" fill="#d6e4ec"/>`,
+        ];
+        const svg = (i) =>
+          `<svg viewBox="0 0 74 74" aria-hidden="true">${art[i]}</svg>`;
+        const wrap = (n) =>
+          ((Math.round(n) % topics.length) + topics.length) % topics.length;
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const px = (value) =>
+          Math.abs(value) < 0.005 ? "0px" : `${value.toFixed(2)}px`;
+        const FLICK_SPEED = 1.4,
+          SETTLE_MS = 380,
+          DRAG_THRESHOLD_PX = 6,
+          COMMIT_DISTANCE_PX = 60,
+          MAX_FLICK_SPEED = 12,
+          FLICK_WINDOW_MS = 120,
+          CLICK_SUPPRESSION_MS = 450;
+        let mode = "splash",
+          raw = 0,
+          selected = -1,
+          drag = null;
+        let snapFrame = 0,
+          snapFrom = 0,
+          snapGoal = 0,
+          snapDelta = 0,
+          snapStartedAt = 0;
+        let clickBlockedUntil = 0;
+        let revealTimer = 0,
+          toastTimer = 0,
+          pendingOpen = null,
+          routeTimer = 0;
+        const metrics = { stepX: 52, stepY: 110 };
+        const slots = topics.map((t, i) => {
+          const el = document.createElement("div");
+          el.className = "slot";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "card" + (i === 6 ? " coming" : "");
+          button.setAttribute(
+            "aria-label",
+            t.name + (i === 6 ? ", sắp ra mắt" : ""),
+          );
+          button.innerHTML = svg(i);
+          const label = document.createElement("span");
+          label.className = "card-label";
+          label.textContent = t.name;
+          button.append(label);
+          button.addEventListener("click", (event) => {
+            if (performance.now() < clickBlockedUntil) {
+              event.preventDefault();
+              return;
+            }
+            if (drag) return;
+            if (mode === "home") open(i);
+          });
+          el.append(button);
+          slotLayer.append(el);
+          return el;
+        });
+        const dots = topics.map(() => {
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          $("dots").append(dot);
+          return dot;
+        });
+        const activeCard = () => slots[wrap(raw)].firstElementChild;
+        function announce(text) {
+          $("status").textContent = text;
+        }
+        function announceSelection() {
+          if (mode !== "home") return;
+          const index = wrap(raw),
+            t = topics[index];
+          announce(`${t.name}, ${index + 1} trên ${topics.length}`);
+        }
+        function relativeIndex(index) {
+          return (
+            ((((index - raw + topics.length / 2) % topics.length) +
+              topics.length) %
+              topics.length) -
+            topics.length / 2
+          );
+        }
+        function render() {
+          const width = stage.clientWidth || 344,
+            height = stage.clientHeight || 310;
+          const cardWidth = Math.max(
+            84,
+            Math.min(230, Math.min(width * 0.58, height * 0.64)),
+          );
+          const cardHeight = cardWidth * 1.36;
+          stage.style.setProperty("--card-width", px(cardWidth));
+          stage.style.setProperty("--card-height", px(cardHeight));
+          stage.style.setProperty(
+            "--card-art",
+            px(Math.max(34, Math.round(cardWidth * 0.4))),
+          );
+          stage.style.setProperty(
+            "--card-label",
+            `${clamp(cardWidth * 0.061, 8.5, 14).toFixed(1)}px`,
+          );
+          stage.style.setProperty(
+            "--card-gap",
+            px(Math.max(4, cardWidth * 0.028)),
+          );
+          stage.style.setProperty(
+            "--card-padding",
+            px(Math.max(5, cardWidth * 0.035)),
+          );
+          metrics.stepX = cardWidth * 0.3;
+          metrics.stepY = cardHeight * 0.47;
+          const nearest = wrap(raw);
+          slots.forEach((el, i) => {
+            const relative = relativeIndex(i),
+              distance = Math.abs(relative),
+              visible = distance < 2.5 ? Math.max(0, 1 - distance * 0.14) : 0;
+            el.style.setProperty("--x", px(-relative * metrics.stepX));
+            el.style.setProperty("--y", px(relative * metrics.stepY));
+            el.style.setProperty("--tilt", `${(relative * 2.4).toFixed(2)}deg`);
+            el.style.setProperty(
+              "--scale",
+              Math.max(0.52, 1 - distance * 0.17).toFixed(3),
+            );
+            el.style.setProperty("--visible", visible.toFixed(3));
+            el.style.setProperty(
+              "--layer",
+              String(10 - Math.round(distance * 2)),
+            );
+            el.style.pointerEvents = visible > 0 ? "auto" : "none";
+            el.classList.toggle("active", i === nearest);
+            const button = el.firstElementChild;
+            const interactive = visible > 0 && mode === "home";
+            button.tabIndex = interactive ? 0 : -1;
+            button.setAttribute("aria-hidden", String(!interactive));
+          });
+          if (selected !== nearest) {
+            selected = nearest;
+            const t = topics[selected];
+            app.style.setProperty("--accent", t.accent);
+            $("selected-name").textContent = t.name;
+            $("selected-kicker").textContent = t.kicker;
+            $("selected-description").textContent = t.desc;
+            $("selected-action").textContent =
+              selected === 6
+                ? "Một thế giới mới sắp ra mắt"
+                : "Chạm để khám phá ↗";
+            $("selection").setAttribute("aria-label", "Khám phá " + t.name);
+            $("count").textContent =
+              String(selected + 1).padStart(2, "0") + " / 07";
+            dots.forEach((dot, i) =>
+              dot.classList.toggle("active", i === selected),
+            );
+          }
+        }
+        function showToast(text) {
+          clearTimeout(toastTimer);
+          $("toast").textContent = text;
+          $("toast").classList.add("show");
+          toastTimer = setTimeout(
+            () => $("toast").classList.remove("show"),
+            2800,
+          );
+        }
+
+        function cancelSnap() {
+          if (snapFrame) cancelAnimationFrame(snapFrame);
+          snapFrame = 0;
+        }
+
+        function settleNow(target) {
+          cancelSnap();
+          raw = wrap(target);
+          render();
+          announceSelection();
+        }
+
+        function snapTo(target) {
+          cancelSnap();
+          const goal = Number.isFinite(target) ? target : Math.round(raw);
+          if (reduce || Math.abs(goal - raw) < 0.001) {
+            settleNow(goal);
+            return;
+          }
+          snapFrom = raw;
+          snapGoal = goal;
+          snapDelta = snapGoal - snapFrom;
+          snapStartedAt = performance.now();
+
+          const step = (time) => {
+            const progress = clamp((time - snapStartedAt) / SETTLE_MS, 0, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            raw = snapFrom + snapDelta * eased;
+            render();
+            if (progress < 1) {
+              snapFrame = requestAnimationFrame(step);
+              return;
+            }
+            snapFrame = 0;
+            raw = wrap(snapGoal);
+            render();
+            announceSelection();
+          };
+          snapFrame = requestAnimationFrame(step);
+        }
+
+        function browse(delta) {
+          if (mode !== "home" || drag) return;
+          if (snapFrame) raw = snapGoal;
+          cancelSnap();
+          raw = wrap(raw + delta);
+          render();
+          announceSelection();
+        }
+
+        function beginCardDrag(event) {
+          if (
+            mode !== "home" ||
+            drag ||
+            event.button !== 0 ||
+            event.isPrimary === false
+          )
+            return;
+          const card = event.target.closest?.(".card");
+          if (!card) return;
+          cancelSnap();
+          clickBlockedUntil = 0;
+          drag = {
+            pointer: event.pointerId,
+            startY: event.clientY,
+            lastY: event.clientY,
+            startRaw: raw,
+            lastTime: performance.now(),
+            velocity: 0,
+            samples: 0,
+            moved: false,
+          };
+        }
+
+        function moveCardDrag(event) {
+          if (!drag || event.pointerId !== drag.pointer) return;
+          const deltaY = event.clientY - drag.startY;
+          if (!drag.moved && Math.abs(deltaY) < DRAG_THRESHOLD_PX) return;
+          event.preventDefault();
+          const now = performance.now();
+          const elapsed = now - drag.lastTime;
+          const step = Math.max(1, metrics.stepY);
+          const delta = event.clientY - drag.lastY;
+          let velocity = drag.velocity;
+          if (delta && elapsed > 0) {
+            velocity = clamp(
+              -delta / step / (elapsed / 1000),
+              -MAX_FLICK_SPEED,
+              MAX_FLICK_SPEED,
+            );
+          }
+          if (!drag.moved) {
+            app.classList.add("dragging");
+            stage.setPointerCapture?.(event.pointerId);
+          }
+          raw = drag.startRaw - deltaY / step;
+          drag = {
+            ...drag,
+            lastY: event.clientY,
+            lastTime: delta ? now : drag.lastTime,
+            velocity,
+            samples: drag.samples + Number(Boolean(delta)),
+            moved: true,
+          };
+          render();
+        }
+
+        function endCardDrag(event, cancelled = false) {
+          if (!drag || (event && event.pointerId !== drag.pointer)) return;
+          const finished = drag;
+          drag = null;
+          app.classList.remove("dragging");
+          if (stage.hasPointerCapture?.(finished.pointer)) {
+            stage.releasePointerCapture(finished.pointer);
+          }
+          if (!finished.moved) return;
+          clickBlockedUntil = performance.now() + CLICK_SUPPRESSION_MS;
+          if (cancelled) {
+            snapTo(Math.round(finished.startRaw));
+            return;
+          }
+          const flick =
+            finished.samples >= 2 &&
+            performance.now() - finished.lastTime < FLICK_WINDOW_MS &&
+            Math.abs(finished.velocity) >= FLICK_SPEED
+              ? Math.sign(finished.velocity)
+              : 0;
+          const distance = Math.abs(raw - finished.startRaw) * metrics.stepY;
+          const target = flick
+            ? Math.round(finished.startRaw) + flick
+            : distance >= COMMIT_DISTANCE_PX
+              ? Math.round(raw)
+              : Math.round(finished.startRaw);
+          snapTo(target);
+        }
+
+        function reveal() {
+          if (mode !== "welcome") return;
+          mode = "deploying";
+          app.classList.remove("welcome");
+          $("welcome-hint").hidden = true;
+          $("title").textContent = "Bạn muốn gì?";
+          $("subtitle").textContent = "Đi theo điều khiến bạn tò mò.";
+          $("eyebrow").innerHTML = "<b>✦</b> KHÁM PHÁ THEO CÁCH CỦA BẠN";
+          $("title").classList.remove("text-change");
+          void $("title").offsetWidth;
+          $("title").classList.add("text-change");
+          $("fan-label").textContent = "CHỌN MỘT THẾ GIỚI";
+          $("hub-help").innerHTML =
+            "<strong>CHẠM THẺ ĐỂ MỞ</strong> · KÉO LÊN / XUỐNG ĐỂ ĐỔI";
+          hub.setAttribute("aria-label", "Bộ thẻ chủ đề");
+          slots.forEach((el, i) => {
+            const distance = Math.abs(((i - wrap(raw) + 10.5) % 7) - 3.5);
+            el.style.setProperty(
+              "--delay",
+              (reduce ? 0 : distance * 95) + "ms",
+            );
+            el.style.setProperty("--drift", (i % 2 ? 35 : -35) + "px");
+          });
+          app.classList.add("has-cards");
+          render();
+          clearTimeout(revealTimer);
+          revealTimer = setTimeout(
+            () => {
+              if (mode !== "deploying") return;
+              mode = "home";
+              render();
+            },
+            reduce ? 15 : 1320,
+          );
+        }
+
+        hub.addEventListener("pointerdown", (event) => {
+          if (
+            event.button !== 0 ||
+            event.isPrimary === false ||
+            !["welcome"].includes(mode)
+          )
+            return;
+          event.preventDefault();
+          reveal();
+        });
+        hub.addEventListener("click", (event) => {
+          event.preventDefault();
+          reveal();
+        });
+        hub.addEventListener("keydown", (event) => {
+          if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+            event.preventDefault();
+            reveal();
+          }
+        });
+
+        stage.addEventListener("pointerdown", beginCardDrag);
+        window.addEventListener("pointermove", moveCardDrag, {
+          passive: false,
+        });
+        window.addEventListener("pointerup", (event) => endCardDrag(event));
+        window.addEventListener("pointercancel", (event) =>
+          endCardDrag(event, true),
+        );
+        stage.addEventListener("lostpointercapture", (event) => {
+          if (event.target === stage) endCardDrag(event, true);
+        });
+        stage.addEventListener("click", (event) => {
+          if (performance.now() < clickBlockedUntil) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        });
+        stage.addEventListener("keydown", (event) => {
+          const directions = {
+            ArrowUp: -1,
+            ArrowLeft: -1,
+            ArrowDown: 1,
+            ArrowRight: 1,
+          };
+          if (!Object.hasOwn(directions, event.key) || event.repeat) return;
+          event.preventDefault();
+          browse(directions[event.key]);
+        });
+        $("previous").addEventListener("click", () => browse(-1));
+        $("next").addEventListener("click", () => browse(1));
+        $("selection").addEventListener("click", () => open(wrap(raw)));
+        function stopMotion() {
+          const target = snapFrame ? snapGoal : raw;
+          cancelSnap();
+          if (drag) {
+            const start = drag.startRaw;
+            drag = null;
+            raw = wrap(Math.round(start));
+          } else {
+            raw = wrap(target);
+          }
+          app.classList.remove("dragging");
+          render();
+          announceSelection();
+        }
+
+        function open(index, writeHistory = true) {
+          if (mode !== "home") return;
+          const target = wrap(index);
+          if (target === 6) {
+            showToast("Một thế giới mới đang được chuẩn bị. Hẹn bạn sớm nhé.");
+            return;
+          }
+          stopMotion();
+          raw = target;
+          render();
+          mode = "opening";
+          slots.forEach((el, i) =>
+            el.style.setProperty(
+              "--exit-delay",
+              reduce ? "0ms" : Math.min(Math.abs(i - target), 3) * 45 + "ms",
+            ),
+          );
+          setTimeout(
+            () => {
+              if (mode !== "opening") return;
+              app.classList.add("leaving");
+              routeTimer = setTimeout(
+                () => {
+                  if (mode !== "opening") return;
+                  home.hidden = true;
+                  topicView.hidden = false;
+                  const topic = topics[target];
+                  $("topic-art").innerHTML = svg(target);
+                  $("topic-title").textContent = topic.name;
+                  $("topic-kicker").textContent = topic.kicker;
+                  $("topic-description").textContent = topic.desc;
+                  app.style.setProperty("--accent", topic.accent);
+                  topicView.classList.remove("topic-exit");
+                  topicView.classList.add("topic-enter");
+                  mode = "topic";
+                  if (writeHistory)
+                    history.pushState({ kryzi: true }, "", "#" + topic.id);
+                  document.title = topic.name + " · KryziBooks";
+                  $("topic-title").focus({ preventScroll: true });
+                  window.scrollTo(0, 0);
+                },
+                reduce ? 10 : 720,
+              );
+            },
+            reduce ? 0 : 80,
+          );
+        }
+
+        function returnHome() {
+          if (mode !== "topic") return;
+          mode = "returning";
+          topicView.classList.remove("topic-enter");
+          topicView.classList.add("topic-exit");
+          routeTimer = setTimeout(
+            () => {
+              topicView.hidden = true;
+              home.hidden = false;
+              app.classList.remove("has-cards", "leaving");
+              void app.offsetWidth;
+              slots.forEach((el, i) =>
+                el.style.setProperty(
+                  "--delay",
+                  (reduce ? 0 : Math.abs(i - selected) * 55) + "ms",
+                ),
+              );
+              app.classList.add("has-cards");
+              mode = "home";
+              render();
+              document.title = "KryziBooks · Bạn muốn gì?";
+              $("hub").focus({ preventScroll: true });
+              window.scrollTo(0, 0);
+            },
+            reduce ? 5 : 380,
+          );
+        }
+
+        $("back").addEventListener("click", () => {
+          if (mode !== "topic") return;
+          history.replaceState(null, "", "#home");
+          returnHome();
+        });
+        $("brand").addEventListener("click", () => {
+          if (mode === "topic") {
+            history.replaceState(null, "", "#home");
+            returnHome();
+          }
+        });
+        window.addEventListener("popstate", () => {
+          clearTimeout(routeTimer);
+          if (mode === "opening") {
+            app.classList.remove("leaving");
+            mode = "home";
+            home.hidden = false;
+            topicView.hidden = true;
+            render();
+            return;
+          }
+          const index = topics.findIndex(
+            (topic) => "#" + topic.id === location.hash,
+          );
+          if (index >= 0 && index < 6) {
+            if (mode === "topic") {
+              topicView.hidden = true;
+              home.hidden = false;
+              mode = "home";
+            }
+            if (mode === "home") open(index, false);
+          } else if (mode === "topic") {
+            returnHome();
+          }
+        });
+
+        window.addEventListener("blur", stopMotion);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) stopMotion();
+        });
+        window.addEventListener("resize", () => {
+          stopMotion();
+        });
+
+        function startIntro() {
+          app.hidden = false;
+          $("splash").hidden = false;
+          for (let i = 0; i < 10; i++) {
+            const star = document.createElement("span");
+            star.className = "star";
+            star.textContent = i % 3 ? "✦" : "✧";
+            star.style.left = 9 + ((i * 23) % 82) + "%";
+            star.style.top = 13 + ((i * 17) % 72) + "%";
+            star.style.setProperty("--d", i * 85 + "ms");
+            $("splash").append(star);
+          }
+          render();
+          setTimeout(
+            () => {
+              $("splash").classList.add("out");
+              setTimeout(
+                () => {
+                  $("splash").hidden = true;
+                  mode = "welcome";
+                  render();
+                  $("title").classList.add("text-change");
+                  hub.focus({ preventScroll: true });
+                },
+                reduce ? 5 : 650,
+              );
+            },
+            reduce ? 100 : 2450,
+          );
+        }
+
+        startIntro();
+      })();
+    </script>
+  </body>
 </html>
