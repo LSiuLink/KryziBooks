@@ -100,9 +100,10 @@ test("rail motion clamps at either end and preserves the source drag", () => {
 });
 
 test("rail helpers reject invalid positions and non-positive travel", () => {
-  for (const value of [NaN, Infinity, "1"]) {
+  for (const value of [NaN, Infinity, -Infinity, "1", null, undefined]) {
     assert.throws(() => startRailDrag(0, 100, value), TypeError);
     assert.throws(() => startRailDrag(0, value, 240), TypeError);
+    assert.throws(() => startRailDrag(value, 100, 240), TypeError);
     assert.throws(() => railProgress(value), TypeError);
     assert.throws(
       () => moveRailDrag(startRailDrag(0, 0, 240), value),
@@ -112,6 +113,7 @@ test("rail helpers reject invalid positions and non-positive travel", () => {
   for (const travel of [0, -1]) {
     assert.throws(() => startRailDrag(0, 100, travel), RangeError);
   }
+  assert.equal(moveRailDrag(startRailDrag(2, 177, 0.5), 177).offset, 2);
 });
 
 test("dragging the rectangular handle synchronizes the fan and stays on the selector", async (t) => {
@@ -198,4 +200,165 @@ test("resize cancels a held handle and repositions it using the new rail width",
   assert.equal(window.location.hash, "");
   document.querySelector("#next").click();
   assert.equal(track.style.getPropertyValue("--handle-x"), "80px");
+});
+
+test("a different pointer cannot move or release the handle; lost capture restores selection", async (t) => {
+  const { window, track, handle } = await setup(t);
+  let captured = false;
+  let releases = 0;
+  handle.setPointerCapture = () => {
+    captured = true;
+  };
+  handle.hasPointerCapture = () => captured;
+  handle.releasePointerCapture = () => {
+    captured = false;
+    releases += 1;
+  };
+  pointer(window, handle.querySelector("svg"), "pointerdown", 133);
+  pointer(window, window, "pointermove", 193, { id: 2 });
+  pointer(window, window, "pointerup", 193, { id: 2 });
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  pointer(window, window, "pointermove", 173);
+  assert.equal(captured, true);
+  assert.equal(handle.getAttribute("aria-valuenow"), "1");
+  pointer(window, handle.querySelector("svg"), "lostpointercapture", 173);
+  assert.equal(handle.getAttribute("aria-valuenow"), "1");
+  pointer(window, handle, "lostpointercapture", 173);
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  assert.equal(track.classList.contains("is-dragging"), false);
+  assert.equal(releases, 1);
+});
+
+test("a track too narrow for the handle ignores dragging safely", async (t) => {
+  const { window, handle, track } = await setup(t);
+  track.getBoundingClientRect = () => ({ width: 50 });
+  pointer(window, handle, "pointerdown", 100);
+  pointer(window, window, "pointermove", 300);
+  pointer(window, window, "pointerup", 300);
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  assert.equal(window.location.hash, "");
+});
+
+test("routing away while holding the handle clears capture and hidden input stays inactive", async (t) => {
+  const { window, document, handle, track } = await setup(t);
+  pointer(window, handle, "pointerdown", 100);
+  pointer(window, window, "pointermove", 180);
+  window.history.pushState(null, "", "#music");
+  window.dispatchEvent(new window.HashChangeEvent("hashchange"));
+  pointer(window, window, "pointerup", 300);
+  handle.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Home" }));
+  pointer(window, handle, "pointerdown", 100);
+  pointer(window, window, "pointerup", -500);
+  assert.equal(document.querySelector("#topic-title").textContent, "Music");
+  assert.equal(handle.getAttribute("aria-valuenow"), "4");
+  assert.equal(track.classList.contains("is-dragging"), false);
+  assert.equal(window.location.hash, "#music");
+});
+
+test("destroying the welcome screen prevents delayed or clicked transitions", async (t) => {
+  const { window, document, app } = await setup(t, { enter: false });
+  app.destroy();
+  document.querySelector("#start-intro").click();
+  await new Promise((resolve) => window.setTimeout(resolve, 5));
+  assert.equal(document.querySelector("#app").hidden, true);
+  assert.equal(document.querySelector("#splash").hidden, true);
+  assert.equal(document.querySelector("#welcome-screen").hidden, false);
+});
+
+test("legacy swipes across either fan boundary keep the handle at the selected endpoint", async (t) => {
+  const { window, document, track, handle } = await setup(t);
+  const preview = document.querySelector("#preview");
+  pointer(window, preview, "pointerdown", 100);
+  pointer(window, window, "pointermove", 168);
+  assert.equal(handle.getAttribute("aria-valuenow"), "6");
+  assert.equal(track.style.getPropertyValue("--handle-x"), "240px");
+  pointer(window, window, "pointerup", 168);
+  assert.equal(track.style.getPropertyValue("--handle-x"), "240px");
+  pointer(window, preview, "pointerdown", 168);
+  pointer(window, window, "pointermove", 100);
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  assert.equal(track.style.getPropertyValue("--handle-x"), "0px");
+  pointer(window, window, "pointerup", 100);
+  assert.equal(track.style.getPropertyValue("--handle-x"), "0px");
+  assert.equal(window.location.hash, "");
+});
+
+for (const key of ["Enter", " "]) {
+  test(`${JSON.stringify(key)} during a held slider opens its displayed topic`, async (t) => {
+    const { window, handle } = await setup(t);
+    pointer(window, handle, "pointerdown", 100);
+    pointer(window, window, "pointermove", 180);
+    assert.equal(handle.getAttribute("aria-valuenow"), "2");
+    handle.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, bubbles: true }),
+    );
+    assert.equal(window.location.hash, "#game");
+    pointer(window, window, "pointerup", 400);
+    assert.equal(window.location.hash, "#game");
+  });
+
+  test(`${JSON.stringify(key)} during a drag to Coming soon stays on the selector`, async (t) => {
+    const { window, document, handle, track } = await setup(t);
+    pointer(window, handle, "pointerdown", 100);
+    pointer(window, window, "pointermove", 400);
+    handle.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, bubbles: true }),
+    );
+    assert.equal(window.location.hash, "");
+    assert.equal(handle.getAttribute("aria-valuenow"), "6");
+    assert.equal(track.classList.contains("is-dragging"), false);
+    assert.match(
+      document.querySelector("#selection-status").textContent,
+      /sắp ra mắt/,
+    );
+  });
+}
+
+test("the dedicated handle captures immediately and window blur allows a fresh gesture", async (t) => {
+  const { window, handle, track } = await setup(t);
+  let captures = 0;
+  handle.setPointerCapture = () => {
+    captures += 1;
+  };
+  pointer(window, handle, "pointerdown", 100);
+  assert.equal(captures, 1);
+  pointer(window, window, "pointermove", 180);
+  window.dispatchEvent(new window.Event("blur"));
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  assert.equal(track.classList.contains("is-dragging"), false);
+  pointer(window, handle, "pointerdown", 100, { id: 2 });
+  pointer(window, window, "pointerup", 140, { id: 2 });
+  assert.equal(handle.getAttribute("aria-valuenow"), "1");
+});
+
+test("hiding the document cancels a held rail and destroying a running intro clears its timer", async (t) => {
+  const { window, document, handle, track } = await setup(t);
+  pointer(window, handle, "pointerdown", 100);
+  pointer(window, window, "pointermove", 180);
+  Object.defineProperty(document, "hidden", {
+    value: true,
+    configurable: true,
+  });
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(handle.getAttribute("aria-valuenow"), "0");
+  assert.equal(track.classList.contains("is-dragging"), false);
+
+  const pending = await setup(t, { enter: false, splashMs: 15 });
+  pending.document.querySelector("#start-intro").click();
+  pending.app.destroy();
+  await new Promise((resolve) => pending.window.setTimeout(resolve, 25));
+  assert.equal(pending.document.querySelector("#app").hidden, true);
+});
+
+test("a short fan bounds its radius so the selected tile fits vertically", async (t) => {
+  const { window, document } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  wheel.getBoundingClientRect = () => ({ width: 432, height: 164 });
+  for (const tile of wheel.querySelectorAll(".fan-item")) {
+    tile.getBoundingClientRect = () => ({ width: 70, height: 82 });
+  }
+  window.dispatchEvent(new window.Event("resize"));
+  const selected = wheel.querySelector('[aria-current="true"]');
+  const centerY = 164 + parseFloat(selected.style.getPropertyValue("--y"));
+  assert.ok(centerY - 82 / 2 >= 12);
 });
