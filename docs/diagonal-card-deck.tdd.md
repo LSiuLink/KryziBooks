@@ -23,7 +23,7 @@ node --test tests/app-flow.test.js
 ```
 
 Kết quả cài đặt ban đầu: **28/28 PASS** (commit `1cec8ce`). Sau các bản sửa hồi
-quy bên dưới, bộ test đạt **29/29 PASS**.
+quy bên dưới, bộ test đạt **31/31 PASS**.
 
 | Đảm bảo                                                                      | Test                           | Loại         | Kết quả |
 | ---------------------------------------------------------------------------- | ------------------------------ | ------------ | ------- |
@@ -37,8 +37,8 @@ quy bên dưới, bộ test đạt **29/29 PASS**.
 ## Hồi quy sau rà soát
 
 Checkpoint test: `b150dcf`. Bổ sung một test và mở rộng hai test hiện có để kiểm
-tra chạm ngay sau khi kéo, focus sau khi quay lại và `popstate` giữa hiệu ứng quay
-lại.
+tra click tổng hợp đến trễ sau khi kéo, focus sau khi quay lại và `popstate` giữa
+hiệu ứng quay lại.
 
 RED thực tế trước sửa:
 
@@ -50,20 +50,30 @@ Test `a drag never opens a topic and later taps still work` thất bại sau 11 
 đạt: cửa sổ chặn click 450 ms chặn cả lần chạm chủ động tiếp theo. Lần chạy này
 dừng ở lỗi đó; chưa ghi nhận RED độc lập cho hai tình huống quay lại.
 
-Bản sửa chỉ chặn click có cùng pointer ID với thao tác kéo vừa kết thúc, đưa
-focus về thẻ đang chọn và hoàn tất chuyển về bộ thẻ khi `popstate` xảy ra trong
-lúc quay lại. GREEN: chạy lại cùng lệnh, **29/29 PASS**.
+Trong vòng rà soát tiếp theo, cùng test được mở rộng để đợi 10 ms trước khi phát
+click tổng hợp (sau timer 0 ms cũ). RED: **28 PASS, 1 FAIL**; click muộn mở nhầm
+chủ đề AI và lần chạm tiếp theo không còn mở Code.
 
-| Đảm bảo                                                    | Test                                                            | Loại          | Kết quả |
-| ---------------------------------------------------------- | --------------------------------------------------------------- | ------------- | ------- |
-| Click sau kéo bị chặn, lần chạm tiếp theo vẫn mở chủ đề    | `a drag never opens a topic and later taps still work`          | tương tác DOM | PASS    |
-| Quay lại đưa focus về thẻ đang chọn                        | `card taps, back and Coming soon keep their routing`            | flow DOM      | PASS    |
-| Đổi lịch sử trong hiệu ứng quay lại không làm kẹt màn hình | `popstate during the return animation completes the transition` | flow DOM      | PASS    |
+Sau đó, test `a later pointerdown does not clear a pending drag click` tái hiện
+trường hợp pointer khác bắt đầu trước click cũ: **29 PASS, 1 FAIL**. Bản sửa giữ
+dấu theo pointer ID, xóa dấu khi ID đó bắt đầu thao tác mới, và tự hết hạn sau
+1000 ms nếu click tương ứng không đến. Test bổ sung đảm bảo lần chạm mới với cùng
+pointer ID vẫn mở đúng chủ đề. Các bản sửa focus và `popstate` vẫn được giữ.
+
+GREEN: chạy lại `node --test tests/*.test.js`, **31/31 PASS**.
+
+| Đảm bảo                                                                  | Test                                                                    | Loại          | Kết quả |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------- | ------- |
+| Click tổng hợp đến trễ sau kéo bị chặn; lần chạm tiếp theo vẫn mở chủ đề | `a drag never opens a topic and later taps still work`                  | tương tác DOM | PASS    |
+| Pointer khác không xóa dấu click kéo đang chờ                            | `a later pointerdown does not clear a pending drag click`               | tương tác DOM | PASS    |
+| Lần chạm mới với cùng pointer ID vẫn mở đúng chủ đề                      | `a fresh tap with the same pointer ID is not mistaken for a drag click` | tương tác DOM | PASS    |
+| Quay lại đưa focus về thẻ đang chọn                                      | `card taps, back and Coming soon keep their routing`                    | flow DOM      | PASS    |
+| Đổi lịch sử trong hiệu ứng quay lại không làm kẹt màn hình               | `popstate during the return animation completes the transition`         | flow DOM      | PASS    |
 
 ## Kiểm tra bổ sung và giới hạn
 
 - Test runner: Node.js `node:test` với `happy-dom` và đồng hồ/rAF giả lập.
-- Chưa đo coverage; 29/29 test đạt không chứng minh độ bao phủ 80%.
+- Chưa đo coverage; 31/31 test đạt không chứng minh độ bao phủ 80%.
 - Bản thân kiểm thử DOM không xác nhận render hình ảnh, cảm giác kéo, pinch zoom
   hoặc pointer capture trên trình duyệt/điện thoại thật.
 - Không chạy build riêng vì app là một `index.html` độc lập, không có bước build.

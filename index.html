@@ -1366,7 +1366,8 @@
           DRAG_THRESHOLD_PX = 6,
           COMMIT_DISTANCE_PX = 60,
           MAX_FLICK_SPEED = 12,
-          FLICK_WINDOW_MS = 120;
+          FLICK_WINDOW_MS = 120,
+          GESTURE_CLICK_TTL_MS = 1000;
         let mode = "splash",
           raw = 0,
           selected = -1,
@@ -1376,8 +1377,7 @@
           snapGoal = 0,
           snapDelta = 0,
           snapStartedAt = 0;
-        let suppressedGestureClick = null,
-          suppressedClickTimer = 0;
+        const suppressedGestureClicks = new Map();
         let revealTimer = 0,
           toastTimer = 0,
           pendingOpen = null,
@@ -1562,24 +1562,28 @@
         }
 
         function markGestureClick(pointerId) {
-          clearTimeout(suppressedClickTimer);
-          suppressedGestureClick = pointerId;
-          suppressedClickTimer = setTimeout(() => {
-            suppressedGestureClick = null;
-            suppressedClickTimer = 0;
-          }, 0);
+          const previousTimer = suppressedGestureClicks.get(pointerId);
+          if (previousTimer !== undefined) clearTimeout(previousTimer);
+          const timer = setTimeout(
+            () => suppressedGestureClicks.delete(pointerId),
+            GESTURE_CLICK_TTL_MS,
+          );
+          suppressedGestureClicks.set(pointerId, timer);
+        }
+
+        function clearSuppressedGestureClick(event) {
+          const timer = suppressedGestureClicks.get(event.pointerId);
+          if (timer !== undefined) clearTimeout(timer);
+          suppressedGestureClicks.delete(event.pointerId);
         }
 
         function consumeGestureClick(event) {
           if (
-            suppressedGestureClick === null ||
             event.detail === 0 ||
-            event.pointerId !== suppressedGestureClick
+            !suppressedGestureClicks.has(event.pointerId)
           )
             return false;
-          clearTimeout(suppressedClickTimer);
-          suppressedClickTimer = 0;
-          suppressedGestureClick = null;
+          clearSuppressedGestureClick(event);
           return true;
         }
 
@@ -1725,6 +1729,9 @@
           }
         });
 
+        window.addEventListener("pointerdown", clearSuppressedGestureClick, {
+          capture: true,
+        });
         stage.addEventListener("pointerdown", beginCardDrag);
         window.addEventListener("pointermove", moveCardDrag, {
           passive: false,

@@ -364,12 +364,42 @@ test("a drag never opens a topic and later taps still work", (t) => {
   const page = boot(t);
   const { document, clock } = page;
   const dragged = verticalDrag(page, { dy: -80 });
+  clock.advance(10);
   pointer(page.window, dragged, "click", 200, 1, { detail: 1 });
   assert.equal(document.getElementById("topic").hidden, true);
   const active = document.querySelector(".slot.active .card");
   active.click();
   clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+});
+
+test("a later pointerdown does not clear a pending drag click", (t) => {
+  const page = boot(t);
+  const { window, document, clock } = page;
+  const dragged = verticalDrag(page, { dy: -80 });
+
+  pointer(window, document.getElementById("previous"), "pointerdown", 100, 2);
+  clock.advance(10);
+  pointer(window, dragged, "click", 200, 1, { detail: 1 });
+  assert.equal(document.getElementById("topic").hidden, true);
+
+  document.querySelector(".slot.active .card").click();
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+});
+
+test("a fresh tap with the same pointer ID is not mistaken for a drag click", (t) => {
+  const page = boot(t);
+  const { window, document, clock } = page;
+  verticalDrag(page, { dy: -80 });
+  const active = document.querySelector(".slot.active .card");
+
+  pointer(window, active, "pointerdown", 200, 1);
+  pointer(window, active, "pointerup", 200, 1);
+  pointer(window, active, "click", 200, 1, { detail: 1 });
+  clock.advance(100);
+
   assert.equal(document.getElementById("topic-title").textContent, "Code");
 });
 
