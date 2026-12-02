@@ -14,8 +14,6 @@ button,input{font:inherit;-webkit-tap-highlight-color:transparent}
 button{color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 [hidden]{display:none!important}
-.welcome-screen{width:100%;height:100vh;height:100dvh;display:grid;place-items:center}
-.start-intro{border:0;background:transparent;padding:14px 18px;font-size:14px;font-weight:400;line-height:1.2;box-shadow:none}
 .app{position:relative;display:flex;flex-direction:column;isolation:isolate;width:min(100%,480px);height:100vh;height:100dvh;padding:max(14px,env(safe-area-inset-top)) 23px max(14px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#193b32 0,transparent 52%),linear-gradient(155deg,#102127,#0a1519 72%);transition:background .6s}
 .app:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.13;background-image:radial-gradient(#b2d8c4 .7px,transparent .7px);background-size:23px 23px;mask-image:linear-gradient(transparent,#000,transparent);pointer-events:none}
 .header{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:10px;height:42px}
@@ -82,6 +80,21 @@ h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-we
 .slider-handle{display:grid;place-items:center;position:absolute;left:0;top:0;width:48px;height:40px;border:1px solid #bfd6ad;border-radius:7px;background:linear-gradient(#d8e9c7,#8ea783);color:#183022;box-shadow:0 2px 5px #0006;transform:translateX(var(--thumb-x,0px));cursor:ew-resize;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
 .slider-handle svg{width:24px;height:20px;pointer-events:none}
 .sliding .slot,.sliding .slider-handle,.sliding .ticks{transition:none}
+.dragging .slot,.coasting .slot{transition:opacity .2s}
+.card{touch-action:pinch-zoom;-webkit-user-select:none}
+.dragging .card{cursor:grabbing}
+.welcome-art{display:none;position:absolute;inset:0;pointer-events:none}
+.welcome-art svg{width:100%;height:100%;overflow:visible}
+.welcome #home{position:absolute;inset:0;display:block}
+.welcome .hero{position:absolute;left:23px;right:23px;top:max(80px,calc(50% - min(36vw,150px) - 145px));padding-top:0}
+.welcome .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,300px);height:min(72vw,300px);min-height:0;max-height:none}
+.welcome .hub{top:50%;left:50%;bottom:auto;transform:translate(-50%,-50%);width:78px;height:78px}
+.welcome .welcome-art{display:block;animation:art-enter 1s var(--ease) both}
+.welcome .arc-clip,.welcome .beam,.welcome .marker,.welcome #slots,.welcome .fan-label{display:none}
+.welcome .hub-caption{display:block;position:absolute;top:calc(50% + min(36vw,150px));left:0;right:0;margin:10px 0 0}
+.welcome .welcome-hint{position:absolute;top:calc(50% + min(36vw,150px) + 45px);left:50%;transform:translateX(-50%);width:260px;margin:0}
+.welcome .footer{margin-top:auto;z-index:1}
+.welcome .header{z-index:1}
 .slider-help{text-align:center;color:#a3baab;font-size:9px;line-height:1.7;letter-spacing:.2px;margin:0 8px}
 .dots{display:flex;justify-content:center;align-items:center;gap:7px;margin:10px 0 0;height:10px}
 .dot{width:4px;height:4px;background:#52715c;border-radius:6px;transition:width .25s,background .25s}
@@ -123,14 +136,13 @@ h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-we
 @media(max-width:350px){.app{padding-left:17px;padding-right:17px}.edition{display:none}.card-label{font-size:8px}}
 @media(max-height:700px){.app{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}.hero{padding-top:4px;min-height:0}.hero h1{font-size:30px;line-height:1.1}.eyebrow{font-size:8px;line-height:1.4;margin-bottom:4px}.subtitle{font-size:12px;line-height:1.5;margin-top:6px}.hub-caption{margin-top:9px}.selection{padding-top:5px}.selection .name{font-size:30px;line-height:1.1;margin-top:3px}.selection .description{line-height:1.5;margin-top:4px;min-height:36px}.selection .enter{min-height:20px;padding-top:3px}.dots{margin-top:3px}.navline{margin-top:3px;margin-bottom:0}.footer{margin-top:7px;padding-top:7px}.topic-hero{padding-top:18px}.topic-art{width:95px;height:95px;margin-bottom:12px}.topic-art svg{width:74px;height:74px}.empty{margin-top:18px;padding-top:12px}}
 @media(orientation:landscape) and (max-height:550px){.app{width:100%;max-width:900px;padding-top:8px;padding-bottom:8px}#home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(130px,1fr);column-gap:25px}.hero{grid-column:1;grid-row:1;padding-top:5px}.hero h1{font-size:30px}.hero .eyebrow{font-size:8px;margin-bottom:4px}.hero .subtitle{font-size:12px;margin-top:5px}.fan-label{grid-column:1;grid-row:2}.stage{grid-column:1;grid-row:3;min-height:130px;max-height:none}.hub-caption{display:none}.controls{grid-column:2;grid-row:1 / 4;align-self:center}.selection .name{font-size:30px}.footer{padding-top:5px;margin-top:5px}.topic{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;padding-top:0}.back{grid-column:1 / -1}.topic-hero{padding:0}.topic-art{width:65px;height:65px;margin-bottom:5px}.topic-art svg{width:55px;height:55px}.topic h2{font-size:29px;margin-top:0}.topic-desc{font-size:12px;margin-top:5px}.empty{align-self:center;margin-top:0}}
+@media(max-height:600px){.welcome .stage{width:190px;height:190px}.welcome .hero{top:max(80px,calc(50% - 195px))}.welcome .hub-caption{top:calc(50% + 100px)}.welcome .welcome-hint{top:calc(50% + 140px);font-size:10px;line-height:1.4}.welcome-hint span{font-size:9px}}
+@media(orientation:landscape) and (max-height:550px){.welcome .hero{left:20px;right:auto;width:29%;top:38%;text-align:left}.welcome .hero h1{font-size:27px}.welcome .hero .eyebrow{font-size:8px;letter-spacing:1px}.welcome .hub-caption{left:70%;top:42%;right:15px;font-size:9px}.welcome .welcome-hint{left:85%;width:25%;top:57%;font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}.splash-title,.splash p{opacity:1}}
 </style>
 </head>
 <body>
-<section class="welcome-screen" id="welcome-screen" aria-label="Chào mừng">
-<button class="start-intro" id="start-intro" type="button">Chào mừng</button>
-</section>
-<main class="app welcome" id="app" hidden>
+<main class="app welcome" id="app">
 <header class="header">
 <button class="brand" id="brand" aria-label="KryziBooks, trang chính">
 <svg viewBox="0 0 32 32" fill="none"><path d="M16 8C11 5 6 5 3 7v19c4-2 8-1 13 2 5-3 9-4 13-2V7c-3-2-8-2-13 1Zm0 0v20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -147,16 +159,27 @@ h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-we
 </div>
 <div class="fan-label"><span id="fan-label">CHƯƠNG ĐẦU TIÊN</span><span class="count" id="count">✦</span></div>
 <div class="stage" id="stage" aria-label="Vòng chọn chủ đề">
+<div class="welcome-art" aria-hidden="true"><svg viewBox="0 0 320 320" fill="none">
+<defs><radialGradient id="welcome-glow"><stop stop-color="#a5efd1" stop-opacity=".18"/><stop offset="1" stop-color="#a5efd1" stop-opacity="0"/></radialGradient></defs>
+<circle cx="160" cy="160" r="156" fill="url(#welcome-glow)"/>
+<circle cx="160" cy="160" r="121" stroke="#719d83" stroke-opacity=".55"/>
+<circle cx="160" cy="160" r="109" stroke="#b4d6b8" stroke-opacity=".36" stroke-dasharray="2 9"/>
+<circle cx="160" cy="160" r="78" stroke="#719d83" stroke-opacity=".6"/>
+<path d="M160 25v20m0 230v20M25 160h20m230 0h20m-230-95 15 15m160 160 15 15m0-190-15 15M80 240l-15 15" stroke="#d8c48d" stroke-width="1.5"/>
+<g transform="translate(128 28)" stroke="#e3e9cd" stroke-width="1.6" stroke-linejoin="round"><path d="M32 12C21 5 10 6 2 10v32c10-4 20-3 30 4V12Z" fill="#294b3b"/><path d="M32 12c11-7 22-6 30-2v32c-10-4-20-3-30 4V12Z" fill="#52735a"/><path d="M12 17c5-1 9 0 13 2m14 0c4-2 8-3 13-2"/></g>
+<g fill="#e4d29c"><path d="m46 121 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path d="m270 196 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><circle cx="251" cy="92" r="3"/><circle cx="80" cy="243" r="3"/></g>
+<path d="m160 258 6 9-6 9-6-9Z" fill="#a5efd1"/><path d="M95 106a80 80 0 0 1 18-17m94 143a80 80 0 0 0 18-17" stroke="#a5efd1" stroke-width="2" stroke-linecap="round"/>
+</svg></div>
 <div class="arc-clip" aria-hidden="true"><div class="arc"></div><div class="arc inner"></div><div class="ticks"></div></div>
 <div class="beam" aria-hidden="true"></div>
 <div class="marker" aria-hidden="true"></div>
 <div id="slots"></div>
-<button class="hub" id="hub" aria-label="Giữ để xoay, buông để mở chủ đề" aria-describedby="hub-help">
+<button class="hub" id="hub" aria-label="Giữ nút giữa để khởi động vòng xoay" aria-describedby="hub-help">
 <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 6 5 12 13 6-13 5-5 13-5-13-13-5 13-6 5-12Z" stroke="currentColor" stroke-width="1.5"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>
 </button>
 </div>
-<p class="hub-caption" id="hub-help"><strong>GIỮ ĐỂ KHỞI ĐỘNG</strong> · BUÔNG ĐỂ KHÁM PHÁ</p>
-<p class="welcome-hint" id="welcome-hint"><span>CHẠM VÀO MÀN HÌNH</span>Để những điều thú vị tìm đến bạn.<br>Hoặc giữ nút giữa để vừa mở vừa xoay.</p>
+<p class="hub-caption" id="hub-help"><strong>GIỮ NÚT GIỮA</strong> · KHỞI ĐỘNG HÀNH TRÌNH</p>
+<p class="welcome-hint" id="welcome-hint"><span>MỘT CHẠM, MỘT THẾ GIỚI MỚI</span>Giữ nút tròn để các chương xuất hiện.<br>Buông tay để khám phá giao diện chính.</p>
 
 <div class="controls" id="controls">
 <button class="selection" id="selection" aria-label="Mở chủ đề đang chọn">
@@ -168,10 +191,10 @@ h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-we
 <div class="dots" id="dots" aria-hidden="true"></div>
 <div class="navline">
 <button class="nav" id="previous" aria-label="Chủ đề trước">‹</button>
-<div class="slider-area"><div class="slider-track" id="slider-track"><button class="slider-handle" id="slider" type="button" role="slider" aria-label="Kéo ngang để xoay chủ đề" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="AI, 1 trên 7" aria-orientation="horizontal" aria-describedby="slider-help"><svg viewBox="0 0 28 20" fill="none" aria-hidden="true"><path d="m5 5-4 5 4 5m18-10 4 5-4 5M10 5v10m4-10v10m4-10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+<div class="slider-area"><div class="slider-track" id="slider-track"><button class="slider-handle" id="slider" type="button" role="slider" aria-label="Gạt trái hoặc phải để xoay đều" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" aria-valuetext="Dừng" aria-orientation="horizontal" aria-describedby="slider-help"><svg viewBox="0 0 28 20" fill="none" aria-hidden="true"><path d="m5 5-4 5 4 5m18-10 4 5-4 5M10 5v10m4-10v10m4-10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
 <button class="nav" id="next" aria-label="Chủ đề tiếp theo">›</button>
 </div>
-<p class="slider-help" id="slider-help">Kéo nút qua lại trên rãnh để xoay<br>Buông để dừng · Chạm thẻ để mở.</p>
+<p class="slider-help" id="slider-help">Gạt để xoay đều · Giữ ở mép để xoay tiếp<br>Vuốt trực tiếp thẻ để tăng tốc theo tay.</p>
 </div>
 </section>
 
@@ -190,7 +213,7 @@ h1{font-size:clamp(32px,9vw,42px);line-height:1.18;letter-spacing:-1.8px;font-we
 <p class="sr" id="status" role="status" aria-live="polite"></p>
 <div class="toast" id="toast" role="status"></div>
 
-<section class="splash" id="splash" aria-label="KryziBooks đang khởi động" hidden>
+<section class="splash" id="splash" aria-label="KryziBooks đang khởi động">
 <svg class="splash-mark" viewBox="0 0 96 96" fill="none" aria-hidden="true">
 <path d="M48 29c-12-8-25-8-35-3v43c11-5 23-4 35 4V29Z" fill="#f4efdf" stroke="#fff9eb" stroke-width="2"/>
 <path d="M48 29c12-8 25-8 35-3v43c-11-5-23-4-35 4V29Z" fill="#c5e7d6" stroke="#eaffef" stroke-width="2"/>
@@ -228,14 +251,20 @@ const art=[
 ];
 const svg=i=>`<svg viewBox="0 0 74 74" aria-hidden="true">${art[i]}</svg>`;
 const wrap=n=>((Math.round(n)%topics.length)+topics.length)%topics.length;
-let mode="gate",raw=0,selected=-1,held=false,heldPointer=null;
-let sliderHeld=false,sliderDrag=null,frame=0,lastTime=0;
+const ORBIT_SPEED=.92,COAST_FRICTION=5,MAX_SWIPE_SPEED=14;
+let mode="splash",raw=0,selected=-1,held=false,heldPointer=null,orbitFromWelcome=false;
+let sliderHeld=false,sliderDrag=null,sliderDirection=0,sliderPosition=.5,sliderKey=null;
+let cardDrag=null,coastVelocity=0,cardClickBlockedUntil=0,hubClickBlockedUntil=0;
+let frame=0,lastTime=null;
 let revealTimer=0,toastTimer=0,pendingOpen=null,routeTimer=0;
 const slots=topics.map((t,i)=>{
  const el=document.createElement("div");el.className="slot";
  const button=document.createElement("button");button.type="button";button.className="card"+(i===6?" coming":"");button.setAttribute("aria-label",t.name+(i===6?", sắp ra mắt":""));
  button.innerHTML=svg(i);const label=document.createElement("span");label.className="card-label";label.textContent=t.name;button.append(label);
- button.addEventListener("click",()=>{if(mode==="home"||mode==="deploying")open(i)});
+  button.addEventListener("click",event=>{
+    if(performance.now()<cardClickBlockedUntil){event.preventDefault();return}
+    if(!cardDrag&&(mode==="home"||mode==="deploying"))open(i);
+  });
  el.append(button);$("slots").append(el);return el;
 });
 const dots=topics.map(()=>{const dot=document.createElement("span");dot.className="dot";$("dots").append(dot);return dot});
@@ -251,7 +280,7 @@ function render(){
   const radius=Math.max(clearance,Math.min(width*.39,stageHeight-pivot-cardHeight/2-8));
  const nearest=wrap(raw);
  slots.forEach((el,i)=>{
-   const relative=((i-raw+topics.length*100+topics.length/2)%topics.length)-topics.length/2;
+    const relative=(((i-raw+topics.length/2)%topics.length+topics.length)%topics.length)-topics.length/2;
    const angle=relative*31*Math.PI/180;
    const visible=Math.abs(relative)<2.75;
     el.style.setProperty("--x",Math.sin(angle)*radius+"px");
@@ -266,10 +295,7 @@ function render(){
    el.classList.toggle("active",i===nearest);
  });
   app.style.setProperty("--turn",-raw*31+"deg");
-  const railOffset=raw>=0&&raw<=topics.length-1?raw:wrap(raw);
-  slider.style.setProperty("--thumb-x",railOffset/(topics.length-1)*railTravel()+"px");
-  slider.setAttribute("aria-valuenow",String(Number(railOffset.toFixed(5))));
-  slider.setAttribute("aria-valuetext",topics[nearest].name+", "+(nearest+1)+" trên 7");
+   renderSlider();
  if(selected!==nearest){
    selected=nearest;const t=topics[selected];
    app.style.setProperty("--accent",t.accent);
@@ -278,7 +304,7 @@ function render(){
    $("selected-description").textContent=t.desc;
    $("selected-action").textContent=selected===6?"Một thế giới mới sắp ra mắt":"Chạm để khám phá ↗";
    $("selection").setAttribute("aria-label","Khám phá "+t.name);
-   $("count").textContent=mode==="welcome"?"✦":String(selected+1).padStart(2,"0")+" / 07";
+    $("count").textContent=String(selected+1).padStart(2,"0")+" / 07";
    dots.forEach((d,i)=>d.classList.toggle("active",i===selected));
    if(mode!=="welcome"&&mode!=="splash")announce(t.name+", "+(selected+1)+" trên 7");
  }
@@ -296,7 +322,8 @@ function reveal(spin=false){
  $("eyebrow").innerHTML="<b>✦</b> KHÁM PHÁ THEO CÁCH CỦA BẠN";
  $("title").classList.remove("text-change");void $("title").offsetWidth;$("title").classList.add("text-change");
  $("fan-label").textContent="CHỌN MỘT THẾ GIỚI";
- $("hub-help").innerHTML="<strong>GIỮ ĐỂ XOAY</strong> · BUÔNG ĐỂ MỞ";
+  $("hub-help").innerHTML="<strong>GIỮ ĐỂ XOAY</strong> · BUÔNG ĐỂ MỞ";
+  hub.setAttribute("aria-label","Giữ để xoay đều, buông để mở chủ đề");
  slots.forEach((el,i)=>{
    const distance=Math.abs(((i-wrap(raw)+10.5)%7)-3.5);
    el.style.setProperty("--delay",(reduce?0:distance*95)+"ms");
@@ -313,36 +340,52 @@ function reveal(spin=false){
  if(spin)startLoop();
 }
 function tick(time){
- frame=0;const dt=Math.min((time-(lastTime||time))/1000,.045);lastTime=time;
- if(held){raw+=dt*.92;render()}
-  if(held)frame=requestAnimationFrame(tick);
- else lastTime=0;
+  frame=0;const dt=lastTime===null?0:Math.max(0,(time-lastTime)/1000);lastTime=time;
+  if(held)raw+=dt*ORBIT_SPEED;
+  else if(sliderHeld)raw+=dt*ORBIT_SPEED*sliderDirection;
+  else if(Math.abs(coastVelocity)>.025){
+    const decay=Math.exp(-COAST_FRICTION*dt);
+    raw+=coastVelocity*(1-decay)/COAST_FRICTION;coastVelocity*=decay;
+    if(Math.abs(coastVelocity)<=.025){coastVelocity=0;app.classList.remove("coasting")}
+  }
+  render();
+  if(held||(sliderHeld&&sliderDirection)||coastVelocity)frame=requestAnimationFrame(tick);
+  else lastTime=null;
 }
-function startLoop(){if(!frame){lastTime=0;frame=requestAnimationFrame(tick)}}
+function startLoop(){if(!frame){lastTime=null;frame=requestAnimationFrame(tick)}}
+function stopLoop(){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=null}
+function stopCoast(){coastVelocity=0;app.classList.remove("coasting");if(!held&&!sliderHeld)stopLoop()}
 function snap(){raw=wrap(raw);render()}
 function beginOrbit(){
-  if(!["welcome","home","deploying"].includes(mode)||held||sliderHeld||pendingOpen!==null)return;
- held=true;app.classList.add("spinning");
+   if(!["welcome","home","deploying"].includes(mode)||held||sliderHeld||cardDrag||pendingOpen!==null)return;
+  stopCoast();orbitFromWelcome=mode==="welcome";
+  held=true;app.classList.add("spinning");
  if(mode==="welcome")reveal(true);
  startLoop();
 }
 function finishOrbit(cancelled=false){
- if(!held)return;
- held=false;app.classList.remove("spinning");
- const pointer=heldPointer;heldPointer=null;
- if(pointer!==null&&hub.hasPointerCapture?.(pointer))hub.releasePointerCapture(pointer);
- snap();
- if(!cancelled)open(wrap(raw));
+  if(!held)return;
+  held=false;app.classList.remove("spinning");
+  const fromWelcome=orbitFromWelcome;orbitFromWelcome=false;hubClickBlockedUntil=performance.now()+450;
+  const pointer=heldPointer;heldPointer=null;
+  if(pointer!==null&&hub.hasPointerCapture?.(pointer))hub.releasePointerCapture(pointer);
+  stopLoop();
+  if(!cancelled&&!fromWelcome){snap();open(wrap(raw))}
 }
 hub.addEventListener("pointerdown",event=>{
  if(event.button!==0||event.isPrimary===false)return;
- if(!["welcome","home","deploying"].includes(mode))return;
+  if(!["welcome","home","deploying"].includes(mode)||held||sliderHeld||cardDrag)return;
  event.preventDefault();heldPointer=event.pointerId;hub.setPointerCapture?.(event.pointerId);beginOrbit();
 });
 hub.addEventListener("pointerup",event=>{if(event.pointerId===heldPointer){event.preventDefault();finishOrbit()}});
 hub.addEventListener("pointercancel",event=>{if(event.pointerId===heldPointer)finishOrbit(true)});
 hub.addEventListener("lostpointercapture",event=>{if(event.target===hub&&event.pointerId===heldPointer)finishOrbit(true)});
-hub.addEventListener("click",event=>event.preventDefault());
+hub.addEventListener("click",event=>{
+  event.preventDefault();
+  if(performance.now()<hubClickBlockedUntil)return;
+  if(mode==="welcome")reveal();
+  else if(mode==="home"&&!held&&!sliderHeld&&!cardDrag)open(wrap(raw));
+});
 hub.addEventListener("keydown",event=>{
  if((event.key===" "||event.key==="Enter")&&!event.repeat){event.preventDefault();beginOrbit()}
 });
@@ -351,30 +394,36 @@ hub.addEventListener("keyup",event=>{
 });
 hub.addEventListener("blur",()=>finishOrbit(true));
 function railTravel(){return Math.max(0,$("slider-track").clientWidth-slider.offsetWidth)}
-function setRailOffset(value){raw=Math.max(0,Math.min(topics.length-1,value));render()}
+function renderSlider(){
+  slider.style.setProperty("--thumb-x",sliderPosition*railTravel()+"px");
+  slider.setAttribute("aria-valuenow",String(sliderDirection));
+  slider.setAttribute("aria-valuetext",sliderDirection<0?"Xoay trái, tốc độ đều":sliderDirection>0?"Xoay phải, tốc độ đều":"Dừng");
+}
 function beginSlider(event){
-  if(mode!=="home"||held||sliderHeld||event.button!==0||event.isPrimary===false)return;
+   if(mode!=="home"||held||sliderHeld||cardDrag||event.button!==0||event.isPrimary===false)return;
   const travel=railTravel();if(travel<=0)return;
-  event.preventDefault();
-  const offset=raw>=0&&raw<=topics.length-1?raw:wrap(raw);
-  raw=offset;sliderHeld=true;
-  sliderDrag={pointer:event.pointerId,x:event.clientX,offset,travel};
+   event.preventDefault();stopCoast();sliderHeld=true;sliderDirection=0;
+   sliderDrag={pointer:event.pointerId,x:event.clientX,lastX:event.clientX,position:sliderPosition,travel};
   app.classList.add("sliding");slider.focus({preventScroll:true});
   slider.setPointerCapture?.(event.pointerId);
 }
 function moveSlider(event){
-  if(!sliderHeld||event.pointerId!==sliderDrag.pointer)return;
+   if(!sliderHeld||!sliderDrag||event.pointerId!==sliderDrag.pointer)return;
   event.preventDefault();
-  // One measured rail travel covers all six chapter gaps, at either width.
-  setRailOffset(sliderDrag.offset+(event.clientX-sliderDrag.x)/sliderDrag.travel*(topics.length-1));
+   const dx=event.clientX-sliderDrag.lastX;
+   sliderPosition=Math.max(0,Math.min(1,sliderDrag.position+(event.clientX-sliderDrag.x)/sliderDrag.travel));
+   // The rail selects direction, never angular displacement or finger speed.
+   if(Math.abs(dx)>.1){sliderDirection=Math.sign(dx);sliderDrag={...sliderDrag,lastX:event.clientX};startLoop()}
+   renderSlider();
 }
 function endSlider(event,cancelled=false){
   if(!sliderHeld)return;
-  if(event&&event.pointerId!==sliderDrag.pointer)return;
+   if(event&&(!sliderDrag||event.pointerId!==sliderDrag.pointer))return;
   if(event&&!cancelled)moveSlider(event);
-  const pointer=sliderDrag.pointer;sliderHeld=false;sliderDrag=null;
+   const pointer=sliderDrag?.pointer;sliderHeld=false;sliderDrag=null;sliderDirection=0;sliderKey=null;
   app.classList.remove("sliding");
-  if(slider.hasPointerCapture?.(pointer))slider.releasePointerCapture(pointer);
+   if(pointer!==undefined&&slider.hasPointerCapture?.(pointer))slider.releasePointerCapture(pointer);
+   stopLoop();renderSlider();
 }
 slider.addEventListener("pointerdown",beginSlider);
 window.addEventListener("pointermove",moveSlider,{passive:false});
@@ -383,28 +432,61 @@ window.addEventListener("pointercancel",event=>endSlider(event,true));
 slider.addEventListener("lostpointercapture",event=>endSlider(event,true));
 slider.addEventListener("click",event=>event.preventDefault());
 slider.addEventListener("keydown",event=>{
-  if(mode!=="home"||held||sliderHeld)return;
-  const offset=raw>=0&&raw<=topics.length-1?raw:wrap(raw);
-  const values={ArrowLeft:offset-.1,ArrowDown:offset-.1,ArrowRight:offset+.1,ArrowUp:offset+.1,Home:0,End:topics.length-1};
-  if(Object.hasOwn(values,event.key)){event.preventDefault();setRailOffset(values[event.key])}
+   const directions={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1};
+   if(mode!=="home"||held||cardDrag||sliderDrag||!Object.hasOwn(directions,event.key))return;
+   event.preventDefault();if(event.repeat)return;
+   stopCoast();sliderHeld=true;sliderKey=event.key;sliderDirection=directions[event.key];
+   sliderPosition=sliderDirection>0?1:0;app.classList.add("sliding");renderSlider();startLoop();
 });
+slider.addEventListener("keyup",event=>{if(event.key===sliderKey){event.preventDefault();endSlider()}});
 slider.addEventListener("blur",()=>endSlider());
-window.addEventListener("blur",()=>{finishOrbit(true);endSlider()});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){finishOrbit(true);endSlider()}});
+function beginCardDrag(event){
+  if(mode!=="home"||held||sliderHeld||cardDrag||event.button!==0||event.isPrimary===false)return;
+  const card=event.target.closest?.(".card");if(!card)return;
+  stopCoast();cardClickBlockedUntil=0;
+  cardDrag={pointer:event.pointerId,startX:event.clientX,lastX:event.clientX,startRaw:raw,lastTime:performance.now(),velocity:0,moved:false,step:Math.max(30,($("stage").clientWidth||344)/4.3)};
+}
+function moveCardDrag(event){
+  if(!cardDrag||event.pointerId!==cardDrag.pointer)return;
+  const dx=event.clientX-cardDrag.startX;
+  if(!cardDrag.moved&&Math.abs(dx)<6)return;
+  event.preventDefault();
+  const now=performance.now(),elapsed=now-cardDrag.lastTime,delta=event.clientX-cardDrag.lastX;
+  let velocity=cardDrag.velocity;
+  if(delta&&elapsed>0)velocity=Math.max(-MAX_SWIPE_SPEED,Math.min(MAX_SWIPE_SPEED,-delta/cardDrag.step/(elapsed/1000)));
+  if(!cardDrag.moved){app.classList.add("dragging");$("stage").setPointerCapture?.(event.pointerId)}
+  raw=cardDrag.startRaw-dx/cardDrag.step;
+  cardDrag={...cardDrag,lastX:event.clientX,lastTime:delta?now:cardDrag.lastTime,velocity,moved:true};
+  render();
+}
+function endCardDrag(event,cancelled=false){
+  if(!cardDrag||(event&&event.pointerId!==cardDrag.pointer))return;
+  if(event&&!cancelled)moveCardDrag(event);
+  const drag=cardDrag;cardDrag=null;app.classList.remove("dragging");
+  if($("stage").hasPointerCapture?.(drag.pointer))$("stage").releasePointerCapture(drag.pointer);
+  if(drag.moved)cardClickBlockedUntil=performance.now()+450;
+  if(!cancelled&&!reduce&&drag.moved&&performance.now()-drag.lastTime<120&&Math.abs(drag.velocity)>.025){
+    coastVelocity=drag.velocity;app.classList.add("coasting");startLoop();
+  }
+}
+$("stage").addEventListener("pointerdown",beginCardDrag);
+window.addEventListener("pointermove",moveCardDrag,{passive:false});
+window.addEventListener("pointerup",event=>endCardDrag(event));
+window.addEventListener("pointercancel",event=>endCardDrag(event,true));
+$("stage").addEventListener("lostpointercapture",event=>{if(event.target===$("stage"))endCardDrag(event,true)});
+window.addEventListener("blur",()=>stopMotion());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMotion()});
 function browse(delta){
- if(mode!=="home"||held||sliderHeld)return;
+  if(mode!=="home"||held||sliderHeld||cardDrag)return;
+  stopCoast();
  raw=wrap(raw+delta);render();
 }
 $("previous").addEventListener("click",()=>browse(-1));
 $("next").addEventListener("click",()=>browse(1));
 $("selection").addEventListener("click",()=>open(wrap(raw)));
-app.addEventListener("click",event=>{
- if(mode==="welcome"&&!event.target.closest("#hub"))reveal();
-});
 function stopMotion(){
-  finishOrbit(true);endSlider();held=false;heldPointer=null;
- app.classList.remove("spinning","sliding");
- if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;
+  finishOrbit(true);endSlider();endCardDrag(null,true);stopCoast();
+  app.classList.remove("spinning","sliding","dragging","coasting");stopLoop();
 }
 function open(index,writeHistory=true){
  if(!["home","deploying"].includes(mode))return;
@@ -458,11 +540,9 @@ window.addEventListener("popstate",()=>{
    if(mode==="home")open(index,false);
  }else if(mode==="topic")returnHome();
 });
-window.addEventListener("resize",()=>{endSlider();render()});
+window.addEventListener("resize",()=>{stopMotion();render()});
 function startIntro(){
- if(mode!=="gate")return;
- mode="splash";$("start-intro").disabled=true;$("welcome-screen").hidden=true;
- app.hidden=false;$("splash").hidden=false;
+  app.hidden=false;$("splash").hidden=false;
  for(let i=0;i<10;i++){
  const star=document.createElement("span");star.className="star";star.textContent=i%3?"✦":"✧";
  star.style.left=(9+(i*23)%82)+"%";star.style.top=(13+(i*17)%72)+"%";
@@ -473,11 +553,11 @@ function startIntro(){
  $("splash").classList.add("out");
  setTimeout(()=>{
    $("splash").hidden=true;mode="welcome";
-    reveal();$("title").focus({preventScroll:true});
+     render();$("title").classList.add("text-change");hub.focus({preventScroll:true});
  },reduce?5:650);
 },reduce?100:2450);
 }
-$("start-intro").addEventListener("click",startIntro);
+startIntro();
 })();
 </script>
 </body>

@@ -1,5 +1,10 @@
 # Welcome và thanh kéo trên giao diện đã khôi phục
 
+> Lịch sử: cách hiểu trong tài liệu này đã được người dùng đính chính. Không dùng
+> bare welcome gate hoặc rail tỷ lệ vị trí làm yêu cầu hiện tại. Xem
+> `rotary-rate-swipe.tdd.md` và STATUS cho splash → welcome đồ họa → main,
+> thanh gạt fixed-rate và vuốt thẻ có quán tính.
+
 Ngày: 2026-12-02. Bản nền: `640bc8a`; không thay app bằng bản trong archive.
 Yêu cầu được rút trực tiếp từ phản hồi người dùng, không có file plan riêng.
 

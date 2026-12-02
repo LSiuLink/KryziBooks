@@ -17,15 +17,17 @@ Mở `http://127.0.0.1:4173`, hoặc mở thẳng `index.html` trong trình duy�
 
 ## Luồng màn hình
 
-1. **Chào mừng** — chỉ có nút chữ “Chào mừng” nhỏ, không viền, giữa màn hình.
-   Trang chờ thao tác; không có animation tự chạy trước khi chạm.
-2. **Splash** — sau khi chạm, sách mở cùng ngôi sao, chữ KryziBooks và câu
-   “Mỗi trang sách, một hành trình.”; tiếp đó tự mở vòng chọn và thẻ chương.
+1. **Tải app** — tự chạy splash sách/ngôi sao/KryziBooks và câu
+   “Mỗi trang sách, một hành trình.”.
+2. **Chào mừng có đồ họa** — lời chào, sách/vòng thiên văn và nút xoay tròn ngay
+   giữa màn hình. Chỉ kích hoạt nút tròn mới bung giao diện chính; không còn màn
+   trống chỉ có chữ. Lần buông đầu tiên giữ ở giao diện chính, không nhảy vào mục.
 3. **Vòng chọn** — tiêu đề “Bạn muốn gì?”, bảy thẻ chương đáp xuống,
    thanh trượt và nút trước/sau. Giữ nút giữa để xoay, buông để mở chương;
-   kéo nút chữ nhật trong rãnh để chọn, buông để dừng ngay tại vị trí đang kéo.
-   Toàn bộ quãng chạy thực tế của nút tương ứng sáu khoảng giữa bảy chương;
-   không dùng tỉ lệ cố định 1 px = 1 độ, không tự xoay ở mép, không bật về giữa.
+   Thanh gạt chữ nhật chỉ chọn hướng và xoay **cùng tốc độ đều với giữ nút tròn**,
+   không phụ thuộc kéo nhanh/chậm hay quãng tay; giữ ở cuối rãnh vẫn xoay tiếp,
+   buông thì dừng. Vuốt trực tiếp thẻ mới xoay theo tay và tạo quán tính tăng theo
+   tốc độ vuốt; quán tính tắt trong chế độ giảm chuyển động.
 4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại vòng chọn.
    Nội dung bên trong đang được chuẩn bị.
 
@@ -42,11 +44,11 @@ cuộn dọc; bố cục dùng chiều cao viewport và chia hai cột khi đi�
 node --test tests/*.test.js
 ```
 
-20 kiểm thử DOM xác nhận welcome chờ chạm ở cả hai chế độ chuyển động, luồng
-splash/thẻ/trang chương, slider theo quãng rãnh ở nhiều kích thước, giữ vị trí
-thập phân sau khi buông, hủy kéo và thao tác bàn phím. Kiểm thử dùng `happy-dom`,
+33 kiểm thử DOM với đồng hồ/rAF giả lập xác nhận splash → welcome → main,
+welcome chỉ mở từ nút giữa, rate của thanh gạt bằng nút tròn ở nhiều độ rộng,
+giữ mép, đảo hướng, hủy kéo và quán tính vuốt thẻ. Kiểm thử dùng `happy-dom`,
 không thay thế kiểm tra render, pinch zoom và pointer capture thật trên điện thoại.
-Chi tiết RED/GREEN và giới hạn: `docs/welcome-rail-restored.tdd.md`.
+Chi tiết RED/GREEN và giới hạn: `docs/rotary-rate-swipe.tdd.md`.
 
 ## Cấu trúc
 
