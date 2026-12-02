@@ -4,423 +4,335 @@ import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const wait = (window, ms) =>
-  new Promise((resolve) => window.setTimeout(resolve, ms));
 
-async function boot(t, { start = true, reduced = true } = {}) {
-  const window = new Window({
-    url: "https://kryzi.test/",
-    width: 390,
-    height: 844,
-    settings: {
-      enableJavaScriptEvaluation: true,
-      disableJavaScriptFileLoading: true,
-      disableCSSFileLoading: true,
-      suppressInsecureJavaScriptEnvironmentWarning: true,
+function simulatedClock(window) {
+  let now = 0, sequence = 0;
+  const timers = new Map(), frames = new Map();
+  Object.defineProperty(window, "performance", { configurable: true, value: { now: () => now } });
+  window.setTimeout = (fn, ms = 0, ...args) => {
+    const id = ++sequence;
+    timers.set(id, { time: now + Math.max(0, ms), fn: () => fn(...args) });
+    return id;
+  };
+  window.clearTimeout = id => timers.delete(id);
+  window.requestAnimationFrame = fn => { const id = ++sequence; frames.set(id, fn); return id; };
+  window.cancelAnimationFrame = id => frames.delete(id);
+  return {
+    advance(ms, step = 10) {
+      const target = now + ms;
+      let guard = 0;
+      while (now < target) {
+        assert.ok(++guard < 10000, "Clock must not enter an unbounded loop");
+        now = Math.min(target, now + step);
+        for (const [id, timer] of [...timers]) {
+          if (timer.time <= now && timers.delete(id)) timer.fn();
+        }
+        const pending = [...frames];
+        for (const [id] of pending) frames.delete(id);
+        for (const [, callback] of pending) callback(now);
+      }
     },
+    get activeFrames() { return frames.size; },
+  };
+}
+
+function boot(t, { reduced = true, screen = "home" } = {}) {
+  const window = new Window({
+    url: "https://kryzi.test/", width: 390, height: 844,
+    settings: { enableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true,
+      disableCSSFileLoading: true, suppressInsecureJavaScriptEnvironmentWarning: true },
   });
-  // Reduced motion keeps the intro timers short and deterministic.
-  window.matchMedia = () => ({ matches: reduced });
   t.after(async () => window.happyDOM.abort());
+  window.matchMedia = () => ({ matches: reduced });
+  const clock = simulatedClock(window), errors = [];
+  window.addEventListener("error", event => errors.push(event.message));
   window.document.write(markup);
-  if (start) documentStart(window);
-  await wait(window, 180);
-  return { window, document: window.document };
+  const document = window.document;
+  if (screen !== "loading") clock.advance(reduced ? 180 : 3200);
+  if (screen === "home") {
+    const hub = document.getElementById("hub");
+    pointer(window, hub, "pointerdown", 100);
+    clock.advance(40);
+    pointer(window, hub, "pointerup", 100);
+    clock.advance(reduced ? 50 : 1400);
+    assert.equal(document.getElementById("topic").hidden, true, "First hub release must leave the main screen, not open a topic");
+  }
+  return { window, document, clock, errors };
 }
 
-function documentStart(window) {
-  const start = window.document.getElementById("start-intro");
-  assert.ok(start, "The restored app must wait for the welcome button");
-  start.click();
+function pointer(window, target, type, x = 100, id = 1, extra = {}) {
+  target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, cancelable: true,
+    pointerId: id, clientX: x, clientY: 20, button: 0, isPrimary: true, ...extra }));
 }
 
-function pointer(window, target, type, x, id = 1, extra = {}) {
-  target.dispatchEvent(
-    new window.PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      clientX: x,
-      clientY: 20,
-      pointerId: id,
-      button: 0,
-      isPrimary: true,
-      ...extra,
-    }),
-  );
-}
-
-function railGeometry(document, width = 240) {
-  const track = document.getElementById("slider-track");
-  const thumb = document.getElementById("slider");
-  assert.ok(track, "A bounded horizontal rail must exist");
-  Object.defineProperty(track, "clientWidth", {
-    configurable: true,
-    value: width,
-  });
-  Object.defineProperty(thumb, "offsetWidth", {
-    configurable: true,
-    value: 48,
-  });
+function geometry(document, width = 240) {
+  const track = document.getElementById("slider-track"), thumb = document.getElementById("slider");
+  Object.defineProperty(track, "clientWidth", { configurable: true, value: width });
+  Object.defineProperty(thumb, "offsetWidth", { configurable: true, value: 48 });
   return { track, thumb, travel: width - 48 };
 }
 
-async function revealCards(window, document) {
-  document.getElementById("home").click();
-  await wait(window, 80);
-}
+const offset = document => -parseFloat(document.getElementById("app").style.getPropertyValue("--turn")) / 31;
+const close = (actual, expected, message = "") => assert.ok(Math.abs(actual - expected) < .00001, `${message}: ${actual} vs ${expected}`);
 
-test("only a small borderless welcome button appears until activated", async (t) => {
-  const { window, document } = await boot(t, { start: false });
-  const gate = document.getElementById("welcome-screen");
-  assert.ok(gate, "The welcome gate must exist before animations start");
-  assert.equal(gate.hidden, false);
-  const button = document.getElementById("start-intro");
-  assert.equal(button.textContent.trim(), "Chào mừng");
-  assert.equal(document.getElementById("app").hidden, true);
-  assert.equal(document.getElementById("splash").hidden, true);
-  const style = window.getComputedStyle(button);
-  assert.equal(style.borderTopWidth, "0px");
-  assert.ok(parseFloat(style.fontSize) <= 16);
-  document.body.click();
-  await wait(window, 30);
-  assert.equal(
-    gate.hidden,
-    false,
-    "Background clicks must not begin the intro",
-  );
-  button.click();
-  assert.equal(gate.hidden, true);
+test("loading starts with the original illustrated splash, not a bare welcome gate", t => {
+  const { document, errors } = boot(t, { screen: "loading" });
   assert.equal(document.getElementById("app").hidden, false);
   assert.equal(document.getElementById("splash").hidden, false);
-  button.click();
-  await wait(window, 180);
-  assert.equal(document.getElementById("splash").hidden, true);
+  assert.ok(document.querySelector(".splash-mark path"));
   assert.equal(document.querySelectorAll(".star").length, 10);
+  assert.equal(document.getElementById("welcome-screen"), null);
+  assert.equal(document.getElementById("start-intro"), null);
+  assert.deepEqual(errors, []);
 });
 
-test("normal-motion intro does not run on load, then animates only after activation", async (t) => {
-  const { window, document } = await boot(t, { start: false, reduced: false });
-  await wait(window, 3300);
-  assert.equal(document.getElementById("welcome-screen").hidden, false);
-  assert.equal(document.getElementById("splash").hidden, true);
-  assert.equal(document.querySelectorAll(".star").length, 0);
-  document
-    .getElementById("hub")
-    .dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-  assert.equal(document.getElementById("app").hidden, true);
-  documentStart(window);
-  assert.equal(document.getElementById("splash").hidden, false);
-  await wait(window, 3200);
-  assert.equal(document.getElementById("splash").hidden, true);
-  assert.match(document.getElementById("app").className, /\bhas-cards\b/);
-  assert.equal(document.getElementById("title").textContent, "Bạn muốn gì?");
+for (const reduced of [true, false]) {
+  test(`splash leads to graphical centered welcome and waits for the hub (reduced=${reduced})`, t => {
+    const { window, document, clock } = boot(t, { screen: "welcome", reduced });
+    const app = document.getElementById("app"), hub = document.getElementById("hub");
+    assert.equal(document.getElementById("splash").hidden, true);
+    assert.ok(app.classList.contains("welcome"));
+    assert.equal(document.getElementById("title").textContent, "Chào mừng bạn.");
+    assert.ok(document.querySelector(".welcome-art svg"), "Welcome needs illustrated graphics");
+    assert.equal(window.getComputedStyle(hub).top, "50%");
+    assert.equal(window.getComputedStyle(hub).left, "50%");
+    assert.equal(window.getComputedStyle(hub).borderRadius, "50%");
+    document.getElementById("home").click();
+    clock.advance(5000);
+    assert.ok(app.classList.contains("welcome"), "Background/time must not skip welcome");
+    pointer(window, hub, "pointerdown");
+    clock.advance(40);
+    pointer(window, hub, "pointerup");
+    clock.advance(1500);
+    assert.equal(app.classList.contains("welcome"), false);
+    assert.ok(app.classList.contains("has-cards"));
+    assert.equal(document.getElementById("topic").hidden, true);
+    assert.equal(document.querySelectorAll(".slot").length, 7);
+    assert.equal(document.getElementById("title").textContent, "Bạn muốn gì?");
+  });
+}
+
+test("screen-reader click on welcome hub reaches the main screen", t => {
+  const { document, clock } = boot(t, { screen: "welcome" });
+  document.getElementById("hub").click();
+  clock.advance(100);
+  assert.ok(document.getElementById("app").classList.contains("has-cards"));
+  assert.equal(document.getElementById("topic").hidden, true);
 });
 
-test("the viewport prevents zooming out and document panning without disabling zoom in", async (t) => {
-  const { window, document } = await boot(t, { start: false });
+test("viewport retains minimum scale one, pinch zoom, and document scroll lock", t => {
+  const { window, document } = boot(t, { screen: "loading" });
   const viewport = document.querySelector('meta[name="viewport"]').content;
   assert.match(viewport, /minimum-scale=1(?:,|$)/);
   assert.doesNotMatch(viewport, /maximum-scale=1(?:,|$)|user-scalable=no/);
   for (const element of [document.documentElement, document.body]) {
-    const style = window.getComputedStyle(element);
-    assert.equal(style.overflow, "hidden");
-    assert.equal(style.touchAction, "pinch-zoom");
+    assert.equal(window.getComputedStyle(element).overflow, "hidden");
+    assert.equal(window.getComputedStyle(element).touchAction, "pinch-zoom");
   }
-  assert.match(markup, /height:100dvh/);
-  assert.match(markup, /overscroll-behavior:none/);
 });
 
-test("the standalone page needs no external CSS, script or font", () => {
-  assert.doesNotMatch(markup, /<script\b[^>]*\bsrc\s*=/i);
-  assert.doesNotMatch(markup, /<link\b[^>]*\brel=["']stylesheet["']/i);
-  assert.doesNotMatch(markup, /@import\b|fonts\.googleapis\.com/);
-  assert.match(markup, /Chào mừng bạn\./);
-});
-
-test("the splash hands over to the restored dial and chapter cards", async (t) => {
-  const { window, document } = await boot(t);
-  assert.equal(document.getElementById("splash").hidden, true);
-  assert.equal(document.getElementById("welcome-hint").hidden, true);
-  assert.equal(document.getElementById("title").textContent, "Bạn muốn gì?");
-  assert.equal(document.getElementById("count").textContent, "01 / 07");
-  assert.equal(document.querySelectorAll(".slot").length, 7);
-  assert.equal(window.document.title, "KryziBooks");
-});
-
-test("one welcome activation reveals the cards without a second screen tap", async (t) => {
-  const { window, document } = await boot(t);
-
-  assert.match(document.getElementById("app").className, /\bhas-cards\b/);
-  assert.equal(document.getElementById("title").textContent, "Bạn muốn gì?");
-  assert.equal(document.getElementById("welcome-hint").hidden, true);
-  assert.equal(document.getElementById("selected-name").textContent, "AI");
-  assert.equal(document.getElementById("count").textContent, "01 / 07");
-});
-
-test("a chapter card opens its topic page and back returns to the dial", async (t) => {
-  const { window, document } = await boot(t);
-  document
-    .getElementById("home")
-    .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(window, 80);
-
-  document
-    .querySelector(".slot .card")
-    .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(window, 80);
-
-  assert.equal(document.getElementById("topic").hidden, false);
-  assert.equal(document.getElementById("home").hidden, true);
-  assert.equal(document.getElementById("topic-title").textContent, "AI");
-  assert.equal(window.location.hash, "#ai");
-
-  document
-    .getElementById("back")
-    .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(window, 40);
-
-  assert.equal(document.getElementById("topic").hidden, true);
-  assert.equal(document.getElementById("home").hidden, false);
-  assert.equal(window.location.hash, "#home");
-});
-
-test("Coming soon explains itself without leaving the dial", async (t) => {
-  const { window, document } = await boot(t);
-  document
-    .getElementById("home")
-    .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(window, 80);
-
-  document
-    .querySelectorAll(".slot .card")[6]
-    .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(window, 20);
-
-  assert.match(
-    document.getElementById("toast").textContent,
-    /đang được chuẩn bị/,
-  );
-  assert.equal(document.getElementById("topic").hidden, true);
-  assert.equal(document.getElementById("home").hidden, false);
+test("single HTML keeps original book logo and all seven static illustrations without external resources", () => {
+  assert.doesNotMatch(markup, /<script\b[^>]*\bsrc\s*=|<link\b[^>]*\brel=["']stylesheet|@import\b/);
+  assert.match(markup, /Mỗi trang sách, một hành trình\./);
+  assert.match(markup, /VŨ TRỤ TÒ MÒ/);
 });
 
 for (const width of [240, 360]) {
-  test(`rail motion is continuous and proportional at ${width}px width`, async (t) => {
-    const { window, document } = await boot(t);
-    await revealCards(window, document);
-    const { thumb, travel } = railGeometry(document, width);
-    assert.equal(thumb.getAttribute("role"), "slider");
-    assert.equal(thumb.getAttribute("aria-valuemax"), "6");
-    const startX = 24;
-    pointer(window, thumb, "pointerdown", startX);
-    pointer(window, thumb, "pointermove", startX + travel / 4);
-    assert.equal(Number(thumb.getAttribute("aria-valuenow")), 1.5);
-    assert.equal(
-      document.getElementById("app").style.getPropertyValue("--turn"),
-      "-46.5deg",
-    );
-    assert.equal(thumb.style.getPropertyValue("--thumb-x"), `${travel / 4}px`);
+  test(`rail rotates at hub speed regardless pointer distance at width ${width}`, t => {
+    const { window, document, clock } = boot(t);
+    const { thumb, travel } = geometry(document, width);
+    const hub = document.getElementById("hub");
+    const start = offset(document);
+    pointer(window, hub, "pointerdown");
+    clock.advance(1010);
+    const hubDelta = offset(document) - start;
+    window.dispatchEvent(new window.Event("blur"));
+    const baseline = offset(document);
+    assert.ok(hubDelta > .85 && hubDelta < .98);
+    pointer(window, thumb, "pointerdown", 100);
+    pointer(window, thumb, "pointermove", 100 + travel * .2);
+    close(offset(document), baseline, "Moving the thumb must not directly rotate the wheel");
+    clock.advance(1010);
+    close(offset(document) - baseline, hubDelta, "Rail and hub share fixed speed");
+    const turn = offset(document);
+    pointer(window, thumb, "pointerup", 100 + travel * .2);
+    thumb.click();
+    clock.advance(1000);
+    close(offset(document), turn, "Release stops without snapping or opening");
+    assert.equal(document.getElementById("topic").hidden, true);
     assert.equal(window.getComputedStyle(thumb).borderRadius, "7px");
-    pointer(window, thumb, "pointerup", startX + travel / 4);
-    assert.equal(
-      Number(thumb.getAttribute("aria-valuenow")),
-      1.5,
-      "Release must not snap or recenter",
-    );
-    await wait(window, 80);
-    assert.equal(Number(thumb.getAttribute("aria-valuenow")), 1.5);
+  });
+}
+
+test("fast and slow thumb paths yield equal rotation over equal held time", t => {
+  const first = boot(t), second = boot(t);
+  for (const page of [first, second]) geometry(page.document);
+  const thumb1 = first.document.getElementById("slider"), thumb2 = second.document.getElementById("slider");
+  pointer(first.window, thumb1, "pointerdown", 100);
+  pointer(second.window, thumb2, "pointerdown", 100);
+  pointer(first.window, thumb1, "pointermove", 190);
+  pointer(second.window, thumb2, "pointermove", 101);
+  for (let i = 0; i < 100; i++) {
+    first.clock.advance(10);
+    second.clock.advance(10);
+    if (i < 85) pointer(second.window, thumb2, "pointermove", 102 + i);
+  }
+  close(offset(first.document), offset(second.document));
+});
+
+test("rail keeps rotating at both endpoints, reverses direction, and stops on release", t => {
+  const { window, document, clock } = boot(t);
+  const { thumb, travel } = geometry(document);
+  pointer(window, thumb, "pointerdown", 100);
+  pointer(window, thumb, "pointermove", 100 + travel * 2);
+  clock.advance(510);
+  const right = offset(document);
+  clock.advance(500);
+  assert.ok(offset(document) > right + .4);
+  pointer(window, thumb, "pointermove", 100 - travel * 2);
+  const beforeLeft = offset(document);
+  clock.advance(500);
+  assert.ok(offset(document) < beforeLeft - .4);
+  pointer(window, thumb, "pointerup", 100 - travel * 2);
+  const stopped = offset(document);
+  clock.advance(1000);
+  close(offset(document), stopped);
+  assert.equal(clock.activeFrames, 0);
+});
+
+for (const reason of ["pointercancel", "lostpointercapture", "blur", "resize", "visibilitychange"]) {
+  test(`rate control stops on ${reason}`, t => {
+    const { window, document, clock } = boot(t);
+    const { thumb, travel } = geometry(document);
+    pointer(window, thumb, "pointerdown", 100);
+    pointer(window, thumb, "pointermove", 100 + travel);
+    clock.advance(200);
+    if (reason === "visibilitychange") {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new window.Event(reason));
+    } else if (["blur", "resize"].includes(reason)) window.dispatchEvent(new window.Event(reason));
+    else pointer(window, thumb, reason, 200);
+    const stopped = offset(document);
+    pointer(window, thumb, "pointermove", 400);
+    clock.advance(500);
+    close(offset(document), stopped);
+    assert.equal(clock.activeFrames, 0);
     assert.equal(document.getElementById("topic").hidden, true);
   });
 }
 
-test("rail consumes the final coordinate, clamps, reverses and ignores other pointers", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { track, thumb, travel } = railGeometry(document);
-  pointer(window, track, "pointerdown", travel);
-  assert.equal(
-    thumb.getAttribute("aria-valuenow"),
-    "0",
-    "Track clicks must not teleport the thumb",
-  );
-  pointer(window, thumb, "pointerdown", 24);
-  pointer(window, thumb, "pointermove", 24 + travel / 2, 2);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  pointer(window, thumb, "pointermove", 24 + travel * 2);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "6");
-  pointer(window, thumb, "pointermove", 24 - travel);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  pointer(window, thumb, "pointerup", 24 + travel / 2);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "3");
-  pointer(window, thumb, "pointerdown", 120);
-  pointer(window, thumb, "pointerup", 120 - travel / 4);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "1.5");
+test("rail ignores secondary buttons, other pointers, vertical movement and zero travel", t => {
+  const { window, document, clock } = boot(t);
+  const { thumb } = geometry(document);
+  const start = offset(document);
+  pointer(window, thumb, "pointerdown", 100, 2, { isPrimary: false });
+  pointer(window, thumb, "pointerdown", 100, 1, { button: 2 });
+  clock.advance(200);
+  close(offset(document), start);
+  pointer(window, thumb, "pointerdown", 100);
+  pointer(window, thumb, "pointermove", 200, 2);
+  pointer(window, thumb, "pointermove", 100, 1, { clientY: 150 });
+  clock.advance(200);
+  close(offset(document), start);
+  pointer(window, thumb, "pointercancel", 100);
+  geometry(document, 30);
+  pointer(window, thumb, "pointerdown", 100);
+  pointer(window, thumb, "pointermove", 400);
+  clock.advance(200);
+  close(offset(document), start);
+  assert.doesNotMatch(document.getElementById("app").style.cssText, /NaN|Infinity/);
 });
 
-test("rail stops on cancellation, blur, resize and document hiding", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb, travel } = railGeometry(document);
-  for (const type of [
-    "pointercancel",
-    "lostpointercapture",
-    "blur",
-    "resize",
-    "visibilitychange",
-  ]) {
-    thumb.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Home", bubbles: true }),
-    );
-    pointer(window, thumb, "pointerdown", 24);
-    pointer(window, thumb, "pointermove", 24 + travel / 4);
-    if (type === "visibilitychange") {
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        value: true,
-      });
-      document.dispatchEvent(new window.Event(type));
-    } else if (["blur", "resize"].includes(type)) {
-      window.dispatchEvent(new window.Event(type));
-    } else pointer(window, thumb, type, 24 + travel / 4);
-    pointer(window, thumb, "pointermove", 24 + travel);
-    assert.equal(thumb.getAttribute("aria-valuenow"), "1.5", type);
-    assert.equal(
-      document.getElementById("app").classList.contains("sliding"),
-      false,
-    );
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      value: false,
-    });
+test("holding a rail arrow key uses fixed speed and keyup stops", t => {
+  const { window, document, clock } = boot(t);
+  geometry(document);
+  const thumb = document.getElementById("slider"), start = offset(document);
+  const event = new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+  thumb.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, true);
+  clock.advance(1010);
+  close(offset(document) - start, .92);
+  thumb.dispatchEvent(new window.KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+  const stopped = offset(document);
+  clock.advance(500);
+  close(offset(document), stopped);
+});
+
+function swipe(page, { distance = 80, duration = 100, cancel = false } = {}) {
+  const { window, document, clock } = page;
+  const card = document.querySelector(".slot.active .card");
+  pointer(window, card, "pointerdown", 200);
+  for (let i = 1; i <= 5; i++) {
+    clock.advance(duration / 5);
+    pointer(window, document.getElementById("stage"), "pointermove", 200 + distance * i / 5);
   }
+  pointer(window, document.getElementById("stage"), cancel ? "pointercancel" : "pointerup", 200 + distance);
+  return card;
+}
+
+test("direct card swipes follow the finger; faster swipes impart greater inertia", t => {
+  const fast = boot(t, { reduced: false }), slow = boot(t, { reduced: false });
+  const startFast = offset(fast.document), startSlow = offset(slow.document);
+  const card = swipe(fast, { duration: 80 });
+  swipe(slow, { duration: 500 });
+  close(offset(fast.document) - startFast, offset(slow.document) - startSlow, "Equal drag distance follows equally");
+  card.click();
+  const fastRelease = offset(fast.document), slowRelease = offset(slow.document);
+  fast.clock.advance(200); slow.clock.advance(200);
+  const fastCoast = Math.abs(offset(fast.document) - fastRelease), slowCoast = Math.abs(offset(slow.document) - slowRelease);
+  assert.ok(fastCoast > slowCoast * 2, `${fastCoast} vs ${slowCoast}`);
+  assert.equal(fast.document.getElementById("topic").hidden, true, "Post-swipe click must not open a card");
+  fast.clock.advance(5000);
+  assert.equal(fast.clock.activeFrames, 0, "Friction must eventually stop the wheel");
 });
 
-test("rail supports keyboard endpoints and fractional steps without page movement", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb } = railGeometry(document);
-  for (const [key, expected] of [
-    ["End", 6],
-    ["ArrowLeft", 5.9],
-    ["Home", 0],
-    ["ArrowRight", 0.1],
-  ]) {
-    const event = new window.KeyboardEvent("keydown", {
-      key,
-      bubbles: true,
-      cancelable: true,
-    });
-    thumb.dispatchEvent(event);
-    assert.equal(event.defaultPrevented, true);
-    assert.equal(Number(thumb.getAttribute("aria-valuenow")), expected);
-  }
-  assert.equal(document.getElementById("topic").hidden, true);
+test("card cancellation and page hiding stop inertia; reduced motion disables coasting", t => {
+  const page = boot(t, { reduced: false });
+  swipe(page, { cancel: true });
+  const cancelled = offset(page.document);
+  page.clock.advance(400);
+  close(offset(page.document), cancelled);
+  swipe(page);
+  Object.defineProperty(page.document, "hidden", { configurable: true, value: true });
+  page.document.dispatchEvent(new page.window.Event("visibilitychange"));
+  const hidden = offset(page.document);
+  page.clock.advance(500);
+  close(offset(page.document), hidden);
+  const reduced = boot(t);
+  swipe(reduced);
+  const release = offset(reduced.document);
+  reduced.clock.advance(500);
+  close(offset(reduced.document), release);
 });
 
-test("rail cannot drift at an endpoint or move on vertical-only dragging", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb, travel } = railGeometry(document);
-  pointer(window, thumb, "pointerdown", 24, 1, { button: 2 });
-  pointer(window, thumb, "pointermove", 24 + travel);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  pointer(window, thumb, "pointerdown", 24, 1, { isPrimary: false });
-  pointer(window, thumb, "pointermove", 24 + travel);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  pointer(window, thumb, "pointerdown", 24);
-  pointer(window, thumb, "pointermove", 24, 1, { clientY: 100 });
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  pointer(window, thumb, "pointermove", 24 + travel);
-  await wait(window, 160);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "6");
-  pointer(window, thumb, "pointerup", 24 + travel);
-  thumb.click();
-  await wait(window, 160);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "6");
-  assert.equal(document.getElementById("topic").hidden, true);
-});
-
-test("a fractional drag resumes from the retained thumb edge without a jump", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb, travel } = railGeometry(document);
-  pointer(window, thumb, "pointerdown", 5);
-  pointer(window, thumb, "pointerup", 5 + travel * 0.23);
-  const offset = Number(thumb.getAttribute("aria-valuenow"));
-  assert.ok(Math.abs(offset - 1.38) < 0.00001);
-  const previousPosition = thumb.style.getPropertyValue("--thumb-x");
-  pointer(window, thumb, "pointerdown", 200);
-  assert.equal(thumb.style.getPropertyValue("--thumb-x"), previousPosition);
-  pointer(window, thumb, "pointermove", 200 + travel * 0.1);
-  assert.ok(
-    Math.abs(Number(thumb.getAttribute("aria-valuenow")) - 1.98) < 0.00001,
-  );
-  pointer(window, thumb, "pointerup", 200 + travel * 0.1);
-});
-
-test("a rail narrower than its thumb ignores dragging instead of producing NaN", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb } = railGeometry(document, 30);
-  pointer(window, thumb, "pointerdown", 24);
-  pointer(window, thumb, "pointermove", 200);
-  assert.equal(thumb.getAttribute("aria-valuenow"), "0");
-  assert.doesNotMatch(
-    document.getElementById("app").style.cssText,
-    /NaN|Infinity/,
-  );
-});
-
-test("hidden rail input cannot modify an opened chapter", async (t) => {
-  const { window, document } = await boot(t);
-  await revealCards(window, document);
-  const { thumb, travel } = railGeometry(document);
-  document.getElementById("selection").click();
-  await wait(window, 80);
+test("ordinary card taps still open topics; back and Coming soon still work", t => {
+  const { document, clock } = boot(t);
+  document.querySelector(".slot .card").click();
+  clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
-  const turn = document.getElementById("app").style.getPropertyValue("--turn");
-  pointer(window, thumb, "pointerdown", 24);
-  pointer(window, thumb, "pointerup", 24 + travel);
-  thumb.dispatchEvent(
-    new window.KeyboardEvent("keydown", { key: "End", bubbles: true }),
-  );
-  assert.equal(
-    document.getElementById("app").style.getPropertyValue("--turn"),
-    turn,
-  );
-  assert.equal(window.location.hash, "#ai");
+  assert.equal(document.getElementById("topic-title").textContent, "AI");
+  document.getElementById("back").click();
+  clock.advance(100);
+  assert.equal(document.getElementById("home").hidden, false);
+  document.querySelectorAll(".slot .card")[6].click();
+  assert.equal(document.getElementById("topic").hidden, true);
+  assert.match(document.getElementById("toast").textContent, /đang được chuẩn bị/);
 });
 
 for (const height of [130, 200, 310]) {
-  test(`selected card leaves the hub usable in a ${height}px stage`, async (t) => {
-    const { window, document } = await boot(t);
+  test(`main card/hub clearance remains at stage height ${height}`, t => {
+    const { window, document } = boot(t);
     const stage = document.getElementById("stage");
-    Object.defineProperty(stage, "clientHeight", {
-      configurable: true,
-      value: height,
-    });
-    Object.defineProperty(stage, "clientWidth", {
-      configurable: true,
-      value: 344,
-    });
+    Object.defineProperty(stage, "clientHeight", { configurable: true, value: height });
+    Object.defineProperty(stage, "clientWidth", { configurable: true, value: 344 });
     window.dispatchEvent(new window.Event("resize"));
-    const value = (name) => parseFloat(stage.style.getPropertyValue(name));
+    document.getElementById("previous").click();
+    const value = name => parseFloat(stage.style.getPropertyValue(name));
     const halfCard = value("--card-height") / 2;
     const pivot = height - value("--orbit-bottom");
-    const radius = -parseFloat(
-      document.querySelector(".slot").style.getPropertyValue("--y"),
-    );
-    const cardTop = pivot - radius - halfCard;
-    const cardBottom = pivot - radius + halfCard;
-    const hubTop = height - value("--hub-size");
-    assert.ok(cardTop >= 7.99, `card top: ${cardTop}`);
-    assert.ok(
-      cardBottom + 7.99 <= hubTop,
-      `card bottom ${cardBottom}; hub top ${hubTop}`,
-    );
-    assert.ok(value("--card-label") >= 8);
+    const radius = -parseFloat(document.querySelector(".slot.active").style.getPropertyValue("--y"));
+    assert.ok(pivot - radius - halfCard >= 7.99);
+    assert.ok(pivot - radius + halfCard + 7.99 <= height - value("--hub-size"));
     assert.ok(value("--hub-size") >= 44);
   });
 }
