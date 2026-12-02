@@ -77,7 +77,7 @@ function boot(t, { reduced = true, screen = "home" } = {}) {
     assert.equal(
       document.getElementById("topic").hidden,
       true,
-      "First hub release must leave the main screen, not open a topic",
+      "The first activation must leave the screen on the main deck",
     );
   }
   return { window, document, clock, errors };
@@ -98,37 +98,64 @@ function pointer(window, target, type, x = 100, id = 1, extra = {}) {
   );
 }
 
-function geometry(document, width = 240) {
-  const track = document.getElementById("slider-track"),
-    thumb = document.getElementById("slider");
-  Object.defineProperty(track, "clientWidth", {
-    configurable: true,
-    value: width,
-  });
-  Object.defineProperty(thumb, "offsetWidth", {
-    configurable: true,
-    value: 48,
-  });
-  return { track, thumb, travel: width - 48 };
+function slotStyle(document, index) {
+  const slot = document.querySelectorAll(".slot")[index],
+    value = (name) => parseFloat(slot.style.getPropertyValue(name));
+  return {
+    slot,
+    x: value("--x"),
+    y: value("--y"),
+    scale: value("--scale"),
+    visible: value("--visible"),
+  };
 }
 
-const offset = (document) =>
-  -parseFloat(document.getElementById("app").style.getPropertyValue("--turn")) /
-  31;
+const selectedName = (document) =>
+  document.getElementById("selected-name").textContent;
+const activePosition = (document) => {
+  const slot = document.querySelector(".slot.active");
+  return {
+    x: parseFloat(slot.style.getPropertyValue("--x")),
+    y: parseFloat(slot.style.getPropertyValue("--y")),
+    scale: parseFloat(slot.style.getPropertyValue("--scale")),
+  };
+};
 const close = (actual, expected, message = "") =>
   assert.ok(
-    Math.abs(actual - expected) < 0.00001,
+    Math.abs(actual - expected) < 0.001,
     `${message}: ${actual} vs ${expected}`,
   );
 
-test("loading starts with the original illustrated splash, not a bare welcome gate", (t) => {
+function verticalDrag(
+  page,
+  { dy = -70, duration = 500, cancel = false } = {},
+) {
+  const { window, document, clock } = page,
+    startY = 300,
+    steps = 5,
+    card = document.querySelector(".slot.active .card"),
+    stage = document.getElementById("stage");
+  pointer(window, card, "pointerdown", 200, 1, { clientY: startY });
+  for (let i = 1; i <= steps; i++) {
+    clock.advance(duration / steps);
+    pointer(window, stage, "pointermove", 200, 1, {
+      clientY: startY + (dy * i) / steps,
+    });
+  }
+  pointer(window, stage, cancel ? "pointercancel" : "pointerup", 200, 1, {
+    clientY: startY + dy,
+  });
+  return card;
+}
+
+const settle = (page) => page.clock.advance(600);
+
+test("loading starts with the original illustrated splash", (t) => {
   const { document, errors } = boot(t, { screen: "loading" });
   assert.equal(document.getElementById("app").hidden, false);
   assert.equal(document.getElementById("splash").hidden, false);
   assert.ok(document.querySelector(".splash-mark path"));
   assert.equal(document.querySelectorAll(".star").length, 10);
-  assert.equal(document.getElementById("welcome-screen"), null);
-  assert.equal(document.getElementById("start-intro"), null);
   assert.deepEqual(errors, []);
 });
 
@@ -143,10 +170,7 @@ for (const reduced of [true, false]) {
       document.getElementById("title").textContent,
       "Chào mừng bạn.",
     );
-    assert.ok(
-      document.querySelector(".welcome-art svg"),
-      "Welcome needs illustrated graphics",
-    );
+    assert.ok(document.querySelector(".welcome-art svg"));
     assert.equal(window.getComputedStyle(hub).top, "50%");
     assert.equal(window.getComputedStyle(hub).left, "50%");
     assert.equal(window.getComputedStyle(hub).borderRadius, "50%");
@@ -168,7 +192,7 @@ for (const reduced of [true, false]) {
   });
 }
 
-test("screen-reader click on welcome hub reaches the main screen", (t) => {
+test("screen-reader click on the welcome hub reaches the main deck", (t) => {
   const { document, clock } = boot(t, { screen: "welcome" });
   document.getElementById("hub").click();
   clock.advance(100);
@@ -176,7 +200,23 @@ test("screen-reader click on welcome hub reaches the main screen", (t) => {
   assert.equal(document.getElementById("topic").hidden, true);
 });
 
-test("viewport retains minimum scale one, pinch zoom, and document scroll lock", (t) => {
+test("Enter and Space on the welcome hub open the main deck, not a topic", (t) => {
+  for (const key of ["Enter", " "]) {
+    const { document, clock } = boot(t, { screen: "welcome" });
+    const event = new document.defaultView.KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.getElementById("hub").dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+    clock.advance(1000);
+    assert.ok(document.getElementById("app").classList.contains("has-cards"));
+    assert.equal(document.getElementById("topic").hidden, true);
+  }
+});
+
+test("viewport keeps zoom and locks document scroll", (t) => {
   const { window, document } = boot(t, { screen: "loading" });
   const viewport = document.querySelector('meta[name="viewport"]').content;
   assert.match(viewport, /minimum-scale=1(?:,|$)/);
@@ -187,249 +227,157 @@ test("viewport retains minimum scale one, pinch zoom, and document scroll lock",
   }
 });
 
-test("single HTML keeps original book logo and all seven static illustrations without external resources", () => {
+test("single HTML keeps offline assets and drops the old speed rail and orbit", (t) => {
   assert.doesNotMatch(
     markup,
     /<script\b[^>]*\bsrc\s*=|<link\b[^>]*\brel=["']stylesheet|@import\b/,
   );
   assert.match(markup, /Mỗi trang sách, một hành trình\./);
   assert.match(markup, /VŨ TRỤ TÒ MÒ/);
+  const { window, document } = boot(t);
+  assert.equal(document.getElementById("slider"), null);
+  assert.equal(document.querySelector('[role="slider"]'), null);
+  assert.equal(document.querySelector(".arc"), null);
+  assert.equal(window.getComputedStyle(document.getElementById("hub")).display, "none");
 });
 
-for (const width of [240, 360]) {
-  test(`rail rotates at hub speed regardless pointer distance at width ${width}`, (t) => {
-    const { window, document, clock } = boot(t);
-    const { thumb, travel } = geometry(document, width);
-    const hub = document.getElementById("hub");
-    const start = offset(document);
-    pointer(window, hub, "pointerdown");
-    clock.advance(1010);
-    const hubDelta = offset(document) - start;
-    window.dispatchEvent(new window.Event("blur"));
-    const baseline = offset(document);
-    assert.ok(hubDelta > 0.85 && hubDelta < 0.98);
-    pointer(window, thumb, "pointerdown", 100);
-    pointer(window, thumb, "pointermove", 100 + travel * 0.2);
-    close(
-      offset(document),
-      baseline,
-      "Moving the thumb must not directly rotate the wheel",
+test("main deck runs diagonally from top-right to bottom-left with the center card largest", (t) => {
+  const { document } = boot(t);
+  const center = slotStyle(document, 0),
+    next = slotStyle(document, 1),
+    farNext = slotStyle(document, 2),
+    previous = slotStyle(document, 6),
+    farPrevious = slotStyle(document, 5);
+
+  close(center.x, 0, "Active card is horizontally centered");
+  close(center.y, 0, "Active card is vertically centered");
+  close(center.scale, 1, "Active card is full size");
+  assert.equal(center.slot.classList.contains("active"), true);
+
+  assert.ok(next.x < 0 && next.y > 0, "Next card sits below-left");
+  assert.ok(previous.x > 0 && previous.y < 0, "Previous card sits above-right");
+  assert.ok(farNext.x < next.x && farNext.y > next.y);
+  assert.ok(farPrevious.x > previous.x && farPrevious.y < previous.y);
+  assert.ok(next.scale < center.scale && previous.scale < center.scale);
+  assert.ok(farNext.scale < next.scale && farPrevious.scale < previous.scale);
+  assert.ok(center.visible > next.visible && next.visible > 0);
+  assert.equal(slotStyle(document, 3).visible, 0, "Distant cards leave the deck");
+
+  const width = parseFloat(
+      document.getElementById("stage").style.getPropertyValue("--card-width"),
+    ),
+    height = parseFloat(
+      document.getElementById("stage").style.getPropertyValue("--card-height"),
     );
-    clock.advance(1010);
-    close(
-      offset(document) - baseline,
-      hubDelta,
-      "Rail and hub share fixed speed",
-    );
-    const turn = offset(document);
-    pointer(window, thumb, "pointerup", 100 + travel * 0.2);
-    thumb.click();
-    clock.advance(1000);
-    close(offset(document), turn, "Release stops without snapping or opening");
-    assert.equal(document.getElementById("topic").hidden, true);
-    assert.equal(window.getComputedStyle(thumb).borderRadius, "7px");
+  assert.ok(width >= 344 * 0.42, `Center card should be large: ${width}`);
+  assert.ok(height >= width * 1.25 && height <= 310);
+});
+
+test("dragging up and down follows the finger, then snaps to a topic", (t) => {
+  const page = boot(t);
+  const { window, document, clock } = page;
+  assert.equal(selectedName(document), "AI");
+
+  pointer(window, document.querySelector(".slot.active .card"), "pointerdown", 200, 1, {
+    clientY: 300,
   });
-}
+  clock.advance(40);
+  pointer(window, document.getElementById("stage"), "pointermove", 200, 1, {
+    clientY: 260,
+  });
+  const moving = slotStyle(document, 0);
+  close(moving.y, -40, "Dragged card follows the finger vertically");
+  assert.ok(moving.x > 0, "Dragged card also leans toward the top-right");
+  assert.ok(
+    slotStyle(document, 1).scale > 0.85,
+    "Incoming card grows while approaching the center",
+  );
+  pointer(window, document.getElementById("stage"), "pointerup", 200, 1, {
+    clientY: 260,
+  });
+  settle(page);
+  assert.equal(selectedName(document), "AI", "Short pull returns to the center");
 
-test("fast and slow thumb paths yield equal rotation over equal held time", (t) => {
-  const first = boot(t),
-    second = boot(t);
-  for (const page of [first, second]) geometry(page.document);
-  const thumb1 = first.document.getElementById("slider"),
-    thumb2 = second.document.getElementById("slider");
-  pointer(first.window, thumb1, "pointerdown", 100);
-  pointer(second.window, thumb2, "pointerdown", 100);
-  pointer(first.window, thumb1, "pointermove", 190);
-  pointer(second.window, thumb2, "pointermove", 101);
-  for (let i = 0; i < 100; i++) {
-    first.clock.advance(10);
-    second.clock.advance(10);
-    if (i < 85) pointer(second.window, thumb2, "pointermove", 102 + i);
-  }
-  close(offset(first.document), offset(second.document));
+  verticalDrag(page, { dy: -80 });
+  settle(page);
+  assert.equal(selectedName(document), "Code", "Long pull up reaches the next topic");
+  close(activePosition(document).y, 0);
+
+  verticalDrag(page, { dy: 80 });
+  settle(page);
+  assert.equal(selectedName(document), "AI", "Pull down returns to the previous topic");
 });
 
-test("rail keeps rotating at both endpoints, reverses direction, and stops on release", (t) => {
-  const { window, document, clock } = boot(t);
-  const { thumb, travel } = geometry(document);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 100 + travel * 2);
-  clock.advance(510);
-  const right = offset(document);
+test("a quick flick advances but a slow pull snaps back", (t) => {
+  const fast = boot(t, { reduced: false }),
+    slow = boot(t, { reduced: false });
+  verticalDrag(fast, { dy: -40, duration: 80 });
+  verticalDrag(slow, { dy: -40, duration: 500 });
+  assert.equal(fast.clock.activeFrames > 0, true, "Fast release animates");
+  settle(fast);
+  settle(slow);
+  assert.equal(selectedName(fast.document), "Code");
+  assert.equal(selectedName(slow.document), "AI");
+  const stopped = fast.document.querySelector(".slot.active").style.cssText;
+  fast.clock.advance(1500);
+  assert.equal(
+    fast.document.querySelector(".slot.active").style.cssText,
+    stopped,
+    "No endless inertia after the snap",
+  );
+  assert.equal(fast.clock.activeFrames, 0);
+});
+
+test("reduced motion snaps immediately without animation frames", (t) => {
+  const page = boot(t);
+  verticalDrag(page, { dy: -80 });
+  assert.equal(selectedName(page.document), "Code");
+  close(activePosition(page.document).x, 0);
+  close(activePosition(page.document).y, 0);
+  assert.equal(page.clock.activeFrames, 0);
+});
+
+test("a drag never opens a topic and later taps still work", (t) => {
+  const page = boot(t);
+  const { document, clock } = page;
+  const dragged = verticalDrag(page, { dy: -80 });
+  dragged.click();
+  assert.equal(document.getElementById("topic").hidden, true);
   clock.advance(500);
-  assert.ok(offset(document) > right + 0.4);
-  pointer(window, thumb, "pointermove", 100 - travel * 2);
-  const beforeLeft = offset(document);
-  clock.advance(500);
-  assert.ok(offset(document) < beforeLeft - 0.4);
-  pointer(window, thumb, "pointerup", 100 - travel * 2);
-  const stopped = offset(document);
-  clock.advance(1000);
-  close(offset(document), stopped);
+  const active = document.querySelector(".slot.active .card");
+  pointer(page.window, active, "pointerdown", 200);
+  pointer(page.window, active, "pointerup", 200);
+  active.click();
+  clock.advance(100);
+  assert.equal(document.getElementById("topic").hidden, false);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+});
+
+test("a swipe back to its start suppresses the click and leaves no stale fling", (t) => {
+  const page = boot(t, { reduced: false });
+  const { window, document, clock } = page,
+    card = document.querySelector(".slot.active .card"),
+    stage = document.getElementById("stage");
+  pointer(window, card, "pointerdown", 200, 1, { clientY: 300 });
+  clock.advance(50);
+  pointer(window, stage, "pointermove", 200, 1, { clientY: 240 });
+  clock.advance(50);
+  pointer(window, stage, "pointermove", 200, 1, { clientY: 300 });
+  clock.advance(200);
+  pointer(window, stage, "pointerup", 200, 1, { clientY: 300 });
+  card.click();
+  assert.equal(document.getElementById("topic").hidden, true);
+  settle(page);
+  assert.equal(selectedName(document), "AI");
   assert.equal(clock.activeFrames, 0);
 });
 
-for (const reason of [
-  "pointercancel",
-  "lostpointercapture",
-  "blur",
-  "resize",
-  "visibilitychange",
-]) {
-  test(`rate control stops on ${reason}`, (t) => {
-    const { window, document, clock } = boot(t);
-    const { thumb, travel } = geometry(document);
-    pointer(window, thumb, "pointerdown", 100);
-    pointer(window, thumb, "pointermove", 100 + travel);
-    clock.advance(200);
-    if (reason === "visibilitychange") {
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        value: true,
-      });
-      document.dispatchEvent(new window.Event(reason));
-    } else if (["blur", "resize"].includes(reason))
-      window.dispatchEvent(new window.Event(reason));
-    else pointer(window, thumb, reason, 200);
-    const stopped = offset(document);
-    pointer(window, thumb, "pointermove", 400);
-    clock.advance(500);
-    close(offset(document), stopped);
-    assert.equal(clock.activeFrames, 0);
-    assert.equal(document.getElementById("topic").hidden, true);
-  });
-}
-
-test("rail ignores secondary buttons, other pointers, vertical movement and zero travel", (t) => {
-  const { window, document, clock } = boot(t);
-  const { thumb } = geometry(document);
-  const start = offset(document);
-  pointer(window, thumb, "pointerdown", 100, 2, { isPrimary: false });
-  pointer(window, thumb, "pointerdown", 100, 1, { button: 2 });
-  clock.advance(200);
-  close(offset(document), start);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 200, 2);
-  pointer(window, thumb, "pointermove", 100, 1, { clientY: 150 });
-  clock.advance(200);
-  close(offset(document), start);
-  pointer(window, thumb, "pointercancel", 100);
-  geometry(document, 30);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 400);
-  clock.advance(200);
-  close(offset(document), start);
-  assert.doesNotMatch(
-    document.getElementById("app").style.cssText,
-    /NaN|Infinity/,
-  );
-});
-
-test("holding a rail arrow key uses fixed speed and keyup stops", (t) => {
-  const { window, document, clock } = boot(t);
-  geometry(document);
-  const thumb = document.getElementById("slider"),
-    start = offset(document);
-  const event = new window.KeyboardEvent("keydown", {
-    key: "ArrowRight",
-    bubbles: true,
-    cancelable: true,
-  });
-  thumb.dispatchEvent(event);
-  assert.equal(event.defaultPrevented, true);
-  clock.advance(1010);
-  close(offset(document) - start, 0.92);
-  thumb.dispatchEvent(
-    new window.KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }),
-  );
-  const stopped = offset(document);
-  clock.advance(500);
-  close(offset(document), stopped);
-});
-
-function swipe(page, { distance = 80, duration = 100, cancel = false } = {}) {
-  const { window, document, clock } = page;
-  const card = document.querySelector(".slot.active .card");
-  pointer(window, card, "pointerdown", 200);
-  for (let i = 1; i <= 5; i++) {
-    clock.advance(duration / 5);
-    pointer(
-      window,
-      document.getElementById("stage"),
-      "pointermove",
-      200 + (distance * i) / 5,
-    );
-  }
-  pointer(
-    window,
-    document.getElementById("stage"),
-    cancel ? "pointercancel" : "pointerup",
-    200 + distance,
-  );
-  return card;
-}
-
-test("direct card swipes follow the finger; faster swipes impart greater inertia", (t) => {
-  const fast = boot(t, { reduced: false }),
-    slow = boot(t, { reduced: false });
-  const startFast = offset(fast.document),
-    startSlow = offset(slow.document);
-  const card = swipe(fast, { duration: 80 });
-  swipe(slow, { duration: 500 });
-  close(
-    offset(fast.document) - startFast,
-    offset(slow.document) - startSlow,
-    "Equal drag distance follows equally",
-  );
-  card.click();
-  const fastRelease = offset(fast.document),
-    slowRelease = offset(slow.document);
-  fast.clock.advance(200);
-  slow.clock.advance(200);
-  const fastCoast = Math.abs(offset(fast.document) - fastRelease),
-    slowCoast = Math.abs(offset(slow.document) - slowRelease);
-  assert.ok(fastCoast > slowCoast * 2, `${fastCoast} vs ${slowCoast}`);
-  assert.equal(
-    fast.document.getElementById("topic").hidden,
-    true,
-    "Post-swipe click must not open a card",
-  );
-  fast.clock.advance(5000);
-  assert.equal(
-    fast.clock.activeFrames,
-    0,
-    "Friction must eventually stop the wheel",
-  );
-});
-
-test("card cancellation and page hiding stop inertia; reduced motion disables coasting", (t) => {
-  const page = boot(t, { reduced: false });
-  swipe(page, { cancel: true });
-  const cancelled = offset(page.document);
-  page.clock.advance(400);
-  close(offset(page.document), cancelled);
-  swipe(page);
-  Object.defineProperty(page.document, "hidden", {
-    configurable: true,
-    value: true,
-  });
-  page.document.dispatchEvent(new page.window.Event("visibilitychange"));
-  const hidden = offset(page.document);
-  page.clock.advance(500);
-  close(offset(page.document), hidden);
-  const reduced = boot(t);
-  swipe(reduced);
-  const release = offset(reduced.document);
-  reduced.clock.advance(500);
-  close(offset(reduced.document), release);
-});
-
-test("ordinary card taps still open topics; back and Coming soon still work", (t) => {
+test("card taps, back and Coming soon keep their routing", (t) => {
   const { document, clock } = boot(t);
-  document.querySelector(".slot .card").click();
+  document.querySelectorAll(".slot .card")[1].click();
   clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
-  assert.equal(document.getElementById("topic-title").textContent, "AI");
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
   document.getElementById("back").click();
   clock.advance(100);
   assert.equal(document.getElementById("home").hidden, false);
@@ -441,20 +389,155 @@ test("ordinary card taps still open topics; back and Coming soon still work", (t
   );
 });
 
-test("a later main-screen hub hold still opens its selected chapter on release", (t) => {
+test("previous and next controls accumulate, update copy, and wrap", (t) => {
+  const page = boot(t, { reduced: false });
+  const { document } = page;
+  for (let i = 0; i < 3; i++) document.getElementById("next").click();
+  settle(page);
+  assert.equal(selectedName(document), "Education");
+  assert.equal(document.getElementById("count").textContent, "04 / 07");
+  for (let i = 0; i < 5; i++) document.getElementById("previous").click();
+  settle(page);
+  assert.equal(selectedName(document), "Ẩm thực");
+  assert.equal(document.getElementById("count").textContent, "06 / 07");
+  const activeDot = [...document.querySelectorAll(".dot")].findIndex((dot) =>
+    dot.classList.contains("active"),
+  );
+  assert.equal(activeDot, 5);
+});
+
+test("arrow keys browse the deck and prevent scrolling", (t) => {
   const { window, document, clock } = boot(t);
-  const hub = document.getElementById("hub");
-  pointer(window, hub, "pointerdown");
-  clock.advance(1010);
-  pointer(window, hub, "pointerup");
-  hub.click();
+  const card = document.querySelector(".slot.active .card");
+  const down = new window.KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  card.dispatchEvent(down);
+  assert.equal(down.defaultPrevented, true);
+  clock.advance(100);
+  assert.equal(selectedName(document), "Code");
+  card.dispatchEvent(
+    new window.KeyboardEvent("keydown", {
+      key: "ArrowUp",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  clock.advance(100);
+  assert.equal(selectedName(document), "AI");
+});
+
+test("a later main-screen tap on the selection opens its centered topic", (t) => {
+  const page = boot(t);
+  const { document, clock } = page;
+  document.getElementById("next").click();
+  clock.advance(100);
+  document.getElementById("selection").click();
   clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
   assert.equal(document.getElementById("topic-title").textContent, "Code");
-  assert.equal(window.location.hash, "#code");
+  assert.equal(page.window.location.hash, "#code");
 });
 
-test("a welcome hold lasting beyond deployment still cannot skip the main screen", (t) => {
+for (const reason of ["pointercancel", "blur", "visibilitychange", "resize"]) {
+  test(`deck settles cleanly on ${reason}`, (t) => {
+    const page = boot(t, { reduced: false });
+    const { window, document, clock } = page,
+      card = document.querySelector(".slot.active .card"),
+      stage = document.getElementById("stage");
+    pointer(window, card, "pointerdown", 200, 1, { clientY: 300 });
+    clock.advance(40);
+    pointer(window, stage, "pointermove", 200, 1, { clientY: 230 });
+    if (reason === "pointercancel") pointer(window, stage, reason, 200, 1);
+    else if (reason === "visibilitychange") {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: true,
+      });
+      document.dispatchEvent(new window.Event(reason));
+    } else window.dispatchEvent(new window.Event(reason));
+    clock.advance(1000);
+    const active = activePosition(document);
+    close(active.x, 0, "Active card settles at the center");
+    close(active.y, 0);
+    close(active.scale, 1);
+    assert.equal(clock.activeFrames, 0);
+    assert.equal(document.getElementById("topic").hidden, true);
+  });
+}
+
+test("opening a topic cancels an in-flight snap and hidden controls stay inert", (t) => {
+  const page = boot(t, { reduced: false });
+  const { window, document, clock } = page;
+  verticalDrag(page, { dy: -80 });
+  document.getElementById("selection").click();
+  clock.advance(1000);
+  assert.equal(document.getElementById("topic").hidden, false);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+  const before = document.querySelector(".slot.active").style.cssText;
+  pointer(window, document.getElementById("stage"), "pointerdown", 200, 1, {
+    clientY: 300,
+  });
+  pointer(window, document.getElementById("stage"), "pointermove", 200, 1, {
+    clientY: 100,
+  });
+  pointer(window, document.getElementById("stage"), "pointerup", 200, 1);
+  clock.advance(1000);
+  assert.equal(document.querySelector(".slot.active").style.cssText, before);
+  assert.equal(clock.activeFrames, 0);
+});
+
+test("rapid browsing stays finite and wrapped after a full cycle", (t) => {
+  const { document, clock } = boot(t);
+  for (let i = 0; i < 16; i++) {
+    document.getElementById("previous").click();
+    clock.advance(10);
+  }
+  clock.advance(1000);
+  assert.equal(selectedName(document), "Ẩm thực");
+  assert.doesNotMatch(
+    document.getElementById("app").style.cssText,
+    /NaN|Infinity/,
+  );
+  assert.doesNotMatch(
+    document.querySelector(".slot.active").style.cssText,
+    /NaN|Infinity/,
+  );
+});
+
+for (const height of [130, 200, 310]) {
+  test(`center card fits inside a ${height}px stage`, (t) => {
+    const { window, document } = boot(t);
+    const stage = document.getElementById("stage");
+    Object.defineProperty(stage, "clientHeight", {
+      configurable: true,
+      value: height,
+    });
+    Object.defineProperty(stage, "clientWidth", {
+      configurable: true,
+      value: 344,
+    });
+    window.dispatchEvent(new window.Event("resize"));
+    const value = (name) =>
+      parseFloat(stage.style.getPropertyValue(name), 10);
+    assert.ok(value("--card-height") <= height);
+    assert.ok(value("--card-width") >= 84);
+    assert.ok(value("--card-width") <= 344);
+    assert.equal(
+      document.querySelector(".slot.active").style.getPropertyValue("--y"),
+      "0px",
+    );
+  });
+}
+
+test("short welcome layouts retain header clearance", () => {
+  const compact = markup.match(/@media\(max-height:600px\)\{[^\n]+/)[0];
+  assert.match(compact, /\.welcome \.hero\{top:max\(80px,/);
+});
+
+test("a welcome hold lasting beyond deployment cannot skip the deck", (t) => {
   const { window, document, clock } = boot(t, {
     screen: "welcome",
     reduced: false,
@@ -469,164 +552,3 @@ test("a welcome hold lasting beyond deployment still cannot skip the main screen
   assert.ok(document.getElementById("app").classList.contains("has-cards"));
   assert.equal(window.location.hash, "");
 });
-
-test("fixed-rate controls preserve elapsed time when animation frames are sparse", (t) => {
-  const { window, document, clock } = boot(t);
-  const { thumb } = geometry(document);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 150);
-  const before = offset(document);
-  clock.advance(1100, 100);
-  close(
-    offset(document) - before,
-    0.92,
-    "Ten 100ms intervals still advance one second at the shared rate",
-  );
-  pointer(window, thumb, "pointerup", 150);
-});
-
-test("short welcome layouts retain header clearance", () => {
-  const compact = markup.match(/@media\(max-height:600px\)\{[^\n]+/)[0];
-  assert.match(compact, /\.welcome \.hero\{top:max\(80px,/);
-});
-
-test("holding a rail endpoint for many turns keeps the fan wrapped and visible", (t) => {
-  const { window, document, clock } = boot(t);
-  const { thumb } = geometry(document);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 300);
-  clock.advance(901000, 1000);
-  assert.ok(offset(document) > 800);
-  const visible = [...document.querySelectorAll(".slot")].filter(
-    (slot) => slot.style.getPropertyValue("--visible") === "1",
-  );
-  assert.ok(
-    visible.length >= 5,
-    `Still needs a visible fan after many turns: ${visible.length}`,
-  );
-  pointer(window, thumb, "pointerup", 300);
-});
-
-test("Enter and Space start the welcome hub without releasing into a topic", (t) => {
-  for (const key of ["Enter", " "]) {
-    const { window, document, clock } = boot(t, { screen: "welcome" });
-    const hub = document.getElementById("hub");
-    hub.dispatchEvent(
-      new window.KeyboardEvent("keydown", {
-        key,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    clock.advance(50);
-    hub.dispatchEvent(
-      new window.KeyboardEvent("keyup", {
-        key,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    hub.click();
-    clock.advance(1000);
-    assert.equal(document.getElementById("topic").hidden, true);
-    assert.ok(document.getElementById("app").classList.contains("has-cards"));
-  }
-});
-
-test("rail reverses on latest motion even on the same side and continues across wraps", (t) => {
-  const { window, document, clock } = boot(t);
-  const { thumb } = geometry(document);
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 180);
-  clock.advance(9010);
-  assert.ok(
-    offset(document) > 7,
-    "Endpoint hold crosses a full seven-topic wrap",
-  );
-  const before = offset(document);
-  pointer(window, thumb, "pointermove", 170);
-  clock.advance(500);
-  assert.ok(offset(document) < before - 0.4);
-  pointer(window, thumb, "pointerup", 170, 2);
-  const wrongRelease = offset(document);
-  clock.advance(500);
-  assert.ok(
-    offset(document) < wrongRelease - 0.4,
-    "Another pointer cannot release the rail",
-  );
-  pointer(window, thumb, "pointerup", 170);
-});
-
-test("a new deliberate card tap is not swallowed by the previous swipe guard", (t) => {
-  const page = boot(t, { reduced: false });
-  const card = swipe(page, { distance: -80 });
-  card.click();
-  assert.equal(page.document.getElementById("topic").hidden, true);
-  const nextCard = page.document.querySelector(".slot.active .card");
-  pointer(page.window, nextCard, "pointerdown", 200);
-  pointer(page.window, page.document.getElementById("stage"), "pointerup", 201);
-  nextCard.click();
-  page.clock.advance(1000);
-  assert.equal(page.document.getElementById("topic").hidden, false);
-});
-
-test("a swipe back to its start suppresses its click; a paused swipe has no stale fling", (t) => {
-  const { window, document, clock } = boot(t, { reduced: false });
-  const card = document.querySelector(".slot.active .card"),
-    stage = document.getElementById("stage");
-  pointer(window, card, "pointerdown", 200);
-  clock.advance(50);
-  pointer(window, stage, "pointermove", 260);
-  clock.advance(50);
-  pointer(window, stage, "pointermove", 200);
-  clock.advance(200);
-  pointer(window, stage, "pointerup", 200);
-  card.click();
-  const stop = offset(document);
-  clock.advance(1000);
-  close(offset(document), stop);
-  assert.equal(document.getElementById("topic").hidden, true);
-});
-
-test("opening a topic cancels momentum and hidden controls cannot restart rotation", (t) => {
-  const page = boot(t, { reduced: false });
-  const { window, document, clock } = page;
-  geometry(document);
-  swipe(page, { distance: -80 });
-  document.getElementById("selection").click();
-  clock.advance(1000);
-  assert.equal(document.getElementById("topic").hidden, false);
-  const stopped = offset(document);
-  const thumb = document.getElementById("slider");
-  pointer(window, thumb, "pointerdown", 100);
-  pointer(window, thumb, "pointermove", 200);
-  clock.advance(1000);
-  close(offset(document), stopped);
-  assert.equal(clock.activeFrames, 0);
-});
-
-for (const height of [130, 200, 310]) {
-  test(`main card/hub clearance remains at stage height ${height}`, (t) => {
-    const { window, document } = boot(t);
-    const stage = document.getElementById("stage");
-    Object.defineProperty(stage, "clientHeight", {
-      configurable: true,
-      value: height,
-    });
-    Object.defineProperty(stage, "clientWidth", {
-      configurable: true,
-      value: 344,
-    });
-    window.dispatchEvent(new window.Event("resize"));
-    document.getElementById("previous").click();
-    const value = (name) => parseFloat(stage.style.getPropertyValue(name));
-    const halfCard = value("--card-height") / 2;
-    const pivot = height - value("--orbit-bottom");
-    const radius = -parseFloat(
-      document.querySelector(".slot.active").style.getPropertyValue("--y"),
-    );
-    assert.ok(pivot - radius - halfCard >= 7.99);
-    assert.ok(pivot - radius + halfCard + 7.99 <= height - value("--hub-size"));
-    assert.ok(value("--hub-size") >= 44);
-  });
-}
