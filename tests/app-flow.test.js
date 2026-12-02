@@ -364,12 +364,9 @@ test("a drag never opens a topic and later taps still work", (t) => {
   const page = boot(t);
   const { document, clock } = page;
   const dragged = verticalDrag(page, { dy: -80 });
-  dragged.click();
+  pointer(page.window, dragged, "click", 200, 1, { detail: 1 });
   assert.equal(document.getElementById("topic").hidden, true);
-  clock.advance(500);
   const active = document.querySelector(".slot.active .card");
-  pointer(page.window, active, "pointerdown", 200);
-  pointer(page.window, active, "pointerup", 200);
   active.click();
   clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
@@ -404,6 +401,11 @@ test("card taps, back and Coming soon keep their routing", (t) => {
   document.getElementById("back").click();
   clock.advance(100);
   assert.equal(document.getElementById("home").hidden, false);
+  assert.equal(
+    document.activeElement,
+    document.querySelector(".slot.active .card"),
+    "Focus returns to the visible active card",
+  );
   document.querySelectorAll(".slot .card")[6].click();
   assert.equal(document.getElementById("topic").hidden, true);
   assert.match(
@@ -462,6 +464,24 @@ test("a later main-screen tap on the selection opens its centered topic", (t) =>
   assert.equal(document.getElementById("topic").hidden, false);
   assert.equal(document.getElementById("topic-title").textContent, "Code");
   assert.equal(page.window.location.hash, "#code");
+});
+
+test("popstate during the return animation completes the transition", (t) => {
+  const page = boot(t, { reduced: false });
+  const { window, document, clock } = page;
+  document.querySelectorAll(".slot .card")[1].click();
+  clock.advance(1000);
+  assert.equal(document.getElementById("topic").hidden, false);
+
+  document.getElementById("back").click();
+  assert.equal(document.getElementById("home").hidden, true);
+  window.history.pushState(null, "", "#home");
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  clock.advance(1000);
+
+  assert.equal(document.getElementById("home").hidden, false);
+  assert.equal(document.getElementById("topic").hidden, true);
+  assert.equal(window.location.hash, "#home");
 });
 
 for (const reason of ["pointercancel", "blur", "visibilitychange", "resize"]) {
