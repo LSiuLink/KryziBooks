@@ -1,0 +1,19 @@
+# Credentials and machine-local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+local.properties
+
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Editor and operating system files
+.DS_Store
+*.log
+.idea/
