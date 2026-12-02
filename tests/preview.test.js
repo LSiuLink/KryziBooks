@@ -41,7 +41,10 @@ test("welcome is centered and readable even when linked CSS and JavaScript are u
   assert.equal(style.position, "fixed");
   assert.equal(style.placeItems, "center");
   assert.equal(window.getComputedStyle(button).borderTopWidth, "0px");
-  assert.equal(window.getComputedStyle(button).color, "rgb(247, 244, 237)");
+  assert.match(
+    window.getComputedStyle(button).color,
+    /^(#f7f4ed|rgb\(247, 244, 237\))$/,
+  );
   assert.equal(window.document.getElementById("app").hidden, true);
 });
 

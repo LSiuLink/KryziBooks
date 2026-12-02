@@ -8,9 +8,19 @@ Repo public: https://github.com/LSiuLink/KryziBooks
 
 ## Xem thử
 
-Mở `index.html` trong trình duyệt hoặc preview HTML của AntiGem. Trang dùng
-HTML/CSS và JavaScript classic, không cần tải thư viện runtime hoặc build.
-Google Fonts cần mạng; khi offline trang dùng font dự phòng.
+Khi xem trong preview HTML của AntiGem, dùng bản **một file** để không phụ thuộc
+việc preview có tải được các file CSS/JavaScript đi kèm hay không:
+
+```sh
+pnpm run preview:build
+```
+
+Mở `dist/kryzibooks-preview.html`. File này đã chứa toàn bộ CSS/JavaScript và chạy
+offline; không cần Google Fonts hoặc thư viện runtime. Chạy lại lệnh sau khi sửa
+mã nguồn. `dist/` là file sinh tự động, không đưa vào Git.
+
+`index.html` vẫn là bản nguồn khi chạy trong trình duyệt cùng các thư mục đi kèm.
+Trang dùng JavaScript classic; font có sẵn trên thiết bị được dùng khi cần.
 
 Muốn chạy bằng HTTP cục bộ, cần Python 3:
 
@@ -65,6 +75,7 @@ của trình duyệt. Kiểm tra render trên thiết bị vẫn còn cần th�
 - `src/wheel.js` — danh sách chủ đề, tính toán kéo, lọc route.
 - `src/icons.js` — SVG tĩnh tự tạo.
 - `src/app.js`, `src/main.js` — giao diện, thao tác và khởi động.
+- `scripts/build-preview.js` — gộp bản HTML độc lập cho preview và mở offline.
 - `tests/` — kiểm thử logic và tích hợp DOM.
 - `docs/` — ý đồ thiết kế và bằng chứng kiểm tra.
 - `STATUS.md` — trạng thái và bước tiếp theo.

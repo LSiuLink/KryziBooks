@@ -23,6 +23,9 @@
   có nút bỏ qua; reduced-motion vào ngay sau thao tác welcome.
 - Nút chữ nhật có vai trò slider và ARIA, kéo ngang có giới hạn hai đầu, buông để
   chốt chủ đề rồi chạm phần giới thiệu để mở. Home/End và mũi tên hoạt động.
+- Sau phản hồi preview trống: có bản một file tại `dist/kryzibooks-preview.html`,
+  tạo bằng `pnpm run preview:build`; gộp toàn bộ CSS/JS và bỏ font import từ mạng.
+  Bản nguồn có CSS tối thiểu nội tuyến cho welcome. Ưu tiên gửi bản gộp trong chat.
 - Vòng cung xoay liên tục theo ngón tay, chọn mục gần nhất khi buông.
 - Mỗi mục có icon SVG riêng, màu nhấn, mô tả và chỉ báo vị trí.
 - Nút trước/sau, phím mũi tên, Enter/Space, focus rõ ràng, live region.
@@ -35,7 +38,8 @@
 
 ## Kiểm tra đã thực hiện
 
-- `pnpm run test:coverage`: 61/61 PASS sau welcome, rãnh kéo và sửa từ review;
+- `pnpm run test:coverage`: 64/64 PASS sau welcome, rãnh kéo, sửa từ review và
+  kiểm thử preview không tải file ngoài;
   lines 100%, branches 96,84%, functions 98,53%.
 - `pnpm run format:check`: PASS. `git diff --check`: PASS.
 - `pnpm audit --audit-level high`: không tìm thấy lỗ hổng đã biết.
@@ -46,6 +50,9 @@
 - Review bổ sung: checkpoint `0ece094`; sửa vòng nối, Enter/Space khi giữ nút,
   blur/visibilitychange, pointer capture và bán kính theo chiều cao. Có CSS
   contracts cho bố cục ngang hai cột, chưa có screenshot/render thực tế.
+- Preview: RED `92e8a3e`, GREEN 3/3 tests riêng; thực thi mã HTML gộp trong DOM
+  với tải CSS/JS ngoài bị tắt. Báo cáo `docs/preview-loading.tdd.md`. Nguyên nhân
+  màn hình trống trong AntiGem vẫn chưa xác nhận do chưa đọc được renderer/log.
 
 ## Giới hạn / việc chưa xác nhận
 
@@ -55,7 +62,7 @@
 - Cần người dùng xem cảm giác kéo, tỉ lệ tốc độ mới, render/scroll/zoom trên thiết
   bị qua preview; chưa chốt thiết kế cuối. DOM tests không xác nhận bố cục thật.
 - Nội dung thật trong mỗi mục chưa xây. Chưa có backend, đăng nhập, APK, Pages.
-- Google Fonts cần mạng; offline dùng font dự phòng.
+- Font dùng bản có sẵn trên thiết bị; bản preview gộp không cần mạng.
 - CSS phủ vùng viewport được cấp; khung chat, thanh browser và fullscreen hệ thống
   do ứng dụng chứa quản lý. Chưa khóa xoay màn hình.
 
