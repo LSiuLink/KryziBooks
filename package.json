@@ -1,0 +1,17 @@
+{
+  "name": "kryzibooks",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "dev": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**/*.js' --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80 tests/*.test.js",
+    "format:check": "prettier --check index.html styles.css home.css src tests package.json"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.1"
+  }
+}
