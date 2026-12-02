@@ -30,6 +30,9 @@ người dùng muốn. Ngày 2026-12-02, bản gốc được tìm lại và đ�
 
 ## Phạm vi khôi phục
 
-`index.html` hiện là nguyên văn bản gốc. Không có thay đổi thiết kế nào được
-thêm vào trong lần khôi phục này. Bản “vòng cung dạng cánh quạt” thay thế trước
+`index.html` tại commit `640bc8a` là nguyên văn bản gốc. Không có thay đổi thiết kế
+nào được thêm trong lần khôi phục đó. Sau đó, theo yêu cầu mới của người dùng,
+welcome chờ chạm, viewport và thanh kéo được sửa cục bộ; hash phía trên chỉ dùng
+để đối chiếu bản nền khôi phục, không phải file sau những thay đổi mới này.
+Bản “vòng cung dạng cánh quạt” thay thế trước
 đó được giữ nguyên trong `archive/fan-selector/` để tham khảo, không bị xóa.
