@@ -19,25 +19,25 @@
 html,
 body {
   width: 100%;
-  min-width: 320px;
   min-height: 100%;
   margin: 0;
 }
 
 body {
+  display: grid;
+  justify-items: center;
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  background:
-    radial-gradient(ellipse at 50% 44%, rgb(46 64 89 / 58%) 0, transparent 42%),
-    radial-gradient(ellipse at 16% 86%, rgb(27 73 77 / 22%) 0, transparent 30%),
-    #101725;
+  background: #080d16;
 }
 
 .splash {
   position: relative;
   display: grid;
+  width: min(100%, 480px);
+  aspect-ratio: 9 / 16;
   grid-template-rows: 1fr auto;
   gap: 28px;
   min-height: 100vh;
@@ -45,14 +45,22 @@ body {
   overflow: hidden;
   isolation: isolate;
   place-items: center;
-  padding: 32px 22px max(25px, env(safe-area-inset-bottom));
+  padding:
+    max(32px, env(safe-area-inset-top))
+    max(22px, env(safe-area-inset-right))
+    max(25px, env(safe-area-inset-bottom))
+    max(22px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 50% 44%, rgb(46 64 89 / 58%) 0, transparent 42%),
+    radial-gradient(ellipse at 16% 86%, rgb(27 73 77 / 22%) 0, transparent 30%),
+    #101725;
 }
 
 .splash::before,
 .splash::after {
   position: absolute;
   z-index: -1;
-  width: min(78vw, 690px);
+  width: 78%;
   aspect-ratio: 1;
   border: 1px solid rgb(255 255 255 / 4%);
   border-radius: 50%;
@@ -61,7 +69,7 @@ body {
 }
 
 .splash::after {
-  width: min(58vw, 510px);
+  width: 58%;
   border-color: rgb(155 227 208 / 6%);
   animation-delay: 120ms;
 }
@@ -281,16 +289,15 @@ body {
   to { opacity: 1; transform: scale(1); }
 }
 
-@media (max-height: 600px) and (orientation: landscape) {
-  .book-mark { width: 76px; margin-bottom: 10px; }
-  .loading { margin-top: 20px; }
-  .splash { gap: 16px; padding-top: 20px; padding-bottom: 16px; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .splash { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;

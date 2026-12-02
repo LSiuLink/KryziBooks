@@ -12,6 +12,10 @@
 - `index.html` và `styles.css`: màn hình mở đầu, logo sách, tên app hiện dần,
   sao vụt ngang và sao lấp lánh, hỗ trợ `prefers-reduced-motion`.
 - Animation tự kết thúc trong vòng 5 giây; nội dung vẫn hiện sau đó.
+- Theo phản hồi người dùng: ưu tiên màn hình dọc. Preview dùng khung 9:16 (rộng
+  tối đa 480px trên màn hình lớn); điện thoại dọc dùng toàn bộ chiều rộng và ít
+  nhất toàn bộ chiều cao viewport. Máy dài hơn 9:16 tự giãn chiều cao để phủ kín.
+- Có `viewport-fit=cover` và khoảng đệm theo safe area cho camera/thanh điều hướng.
 - Trang chạy trực tiếp trong trình duyệt, chưa cần cài dependencies hay build.
 - `.gitignore` loại trừ cấu hình bí mật và đầu ra sinh tự động.
 
@@ -23,6 +27,8 @@
 - Browser của harness chưa kết nối được, nên chưa xác nhận hiển thị thực tế
   trên điện thoại/desktop hoặc quay video animation.
 - Chưa có JavaScript, backend, tài khoản người dùng hay bản APK.
+- Trang phủ kín vùng hiển thị được cấp; khung nhúng trong chat và thanh trình duyệt
+  do ứng dụng chứa quản lý. CSS không tự bật chế độ fullscreen hay khóa xoay màn hình.
 
 ## Kiểm tra mốc đầu
 
