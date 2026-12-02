@@ -28,7 +28,7 @@ Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
 
 ## Kiểm tra đã thực hiện
 
-- `node --test tests/*.test.js`: 31/31 PASS trong lần chạy gần nhất.
+- `node --test tests/*.test.js`: 32/32 PASS trong lần chạy gần nhất.
   - File không tải CSS/JS/font bên ngoài.
   - Splash tự chuyển tới welcome có đồ họa ở cả hai chế độ chuyển động.
   - Splash và welcome đồ họa còn nguyên; chỉ hub mở bộ thẻ, không nhảy thẳng
@@ -38,7 +38,8 @@ Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
     reduced-motion không tạo animation frame và drag không gây click nhầm.
   - Nút trước/sau, phím mũi tên, dấu chấm, bộ đếm, chọn mục, routing/quay lại và
     Coming soon giữ nguyên.
-  - Chỉ chặn click tổng hợp của thao tác kéo vừa kết thúc (kể cả click đến trễ);
+  - Chỉ chặn click tổng hợp của thao tác kéo vừa kết thúc (kể cả click đến trễ
+    không có `pointerId`);
     chạm tiếp vẫn mở được chủ đề. Quay lại đưa focus về thẻ đang chọn;
     `popstate` giữa hiệu ứng quay lại không làm kẹt màn hình.
   - Hủy bằng pointercancel/blur/ẩn cửa sổ/resize không để lại animation; bố cục
@@ -49,7 +50,8 @@ Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
   (thẻ đang chọn lệch tâm). GREEN evidence: `docs/diagonal-card-deck.tdd.md`.
 - RED checkpoint hồi quy: `b150dcf`; test chạm ngay sau khi kéo thất bại trước
   bản sửa. Bản cập nhật xử lý click đến trễ và pointer xen kẽ; bộ test hiện đạt
-  31/31. Chi tiết và giới hạn trong TDD evidence.
+  32/32, gồm click Safari dạng `MouseEvent` thiếu `pointerId`. Chi tiết và giới
+  hạn trong TDD evidence.
 
 Kiểm thử DOM không thay thế việc xem render thật trên điện thoại.
 

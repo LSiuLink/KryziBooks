@@ -23,7 +23,7 @@ node --test tests/app-flow.test.js
 ```
 
 Kết quả cài đặt ban đầu: **28/28 PASS** (commit `1cec8ce`). Sau các bản sửa hồi
-quy bên dưới, bộ test đạt **31/31 PASS**.
+quy bên dưới, bộ test đạt **32/32 PASS**.
 
 | Đảm bảo                                                                      | Test                           | Loại         | Kết quả |
 | ---------------------------------------------------------------------------- | ------------------------------ | ------------ | ------- |
@@ -62,10 +62,16 @@ pointer ID vẫn mở đúng chủ đề. Các bản sửa focus và `popstate` 
 
 GREEN: chạy lại `node --test tests/*.test.js`, **31/31 PASS**.
 
+Rà soát Safari cũ chỉ ra click tổng hợp có thể là `MouseEvent` không có
+`pointerId`. Test `a pointerless synthesized click is suppressed after a drag`
+tái hiện click lọt và mở nhầm chủ đề trước sửa; sau sửa, click pointerless tiêu
+thụ dấu chờ cũ nhất. GREEN cuối: `node --test tests/*.test.js`, **32/32 PASS**.
+
 | Đảm bảo                                                                  | Test                                                                    | Loại          | Kết quả |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------- | ------- |
 | Click tổng hợp đến trễ sau kéo bị chặn; lần chạm tiếp theo vẫn mở chủ đề | `a drag never opens a topic and later taps still work`                  | tương tác DOM | PASS    |
 | Pointer khác không xóa dấu click kéo đang chờ                            | `a later pointerdown does not clear a pending drag click`               | tương tác DOM | PASS    |
+| Click Safari không có `pointerId` bị chặn sau kéo                        | `a pointerless synthesized click is suppressed after a drag`            | tương tác DOM | PASS    |
 | Lần chạm mới với cùng pointer ID vẫn mở đúng chủ đề                      | `a fresh tap with the same pointer ID is not mistaken for a drag click` | tương tác DOM | PASS    |
 | Quay lại đưa focus về thẻ đang chọn                                      | `card taps, back and Coming soon keep their routing`                    | flow DOM      | PASS    |
 | Đổi lịch sử trong hiệu ứng quay lại không làm kẹt màn hình               | `popstate during the return animation completes the transition`         | flow DOM      | PASS    |
@@ -73,7 +79,7 @@ GREEN: chạy lại `node --test tests/*.test.js`, **31/31 PASS**.
 ## Kiểm tra bổ sung và giới hạn
 
 - Test runner: Node.js `node:test` với `happy-dom` và đồng hồ/rAF giả lập.
-- Chưa đo coverage; 31/31 test đạt không chứng minh độ bao phủ 80%.
+- Chưa đo coverage; 32/32 test đạt không chứng minh độ bao phủ 80%.
 - Bản thân kiểm thử DOM không xác nhận render hình ảnh, cảm giác kéo, pinch zoom
   hoặc pointer capture trên trình duyệt/điện thoại thật.
 - Không chạy build riêng vì app là một `index.html` độc lập, không có bước build.

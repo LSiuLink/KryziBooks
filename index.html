@@ -1571,19 +1571,26 @@
           suppressedGestureClicks.set(pointerId, timer);
         }
 
-        function clearSuppressedGestureClick(event) {
-          const timer = suppressedGestureClicks.get(event.pointerId);
+        function clearGestureClick(pointerId) {
+          const timer = suppressedGestureClicks.get(pointerId);
           if (timer !== undefined) clearTimeout(timer);
-          suppressedGestureClicks.delete(event.pointerId);
+          suppressedGestureClicks.delete(pointerId);
+        }
+
+        function clearSuppressedGestureClick(event) {
+          clearGestureClick(event.pointerId);
         }
 
         function consumeGestureClick(event) {
+          const pointerId =
+            event.pointerId ?? suppressedGestureClicks.keys().next().value;
           if (
             event.detail === 0 ||
-            !suppressedGestureClicks.has(event.pointerId)
+            pointerId === undefined ||
+            !suppressedGestureClicks.has(pointerId)
           )
             return false;
-          clearSuppressedGestureClick(event);
+          clearGestureClick(pointerId);
           return true;
         }
 

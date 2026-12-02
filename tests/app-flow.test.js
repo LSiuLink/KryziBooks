@@ -389,6 +389,26 @@ test("a later pointerdown does not clear a pending drag click", (t) => {
   assert.equal(document.getElementById("topic-title").textContent, "Code");
 });
 
+test("a pointerless synthesized click is suppressed after a drag", (t) => {
+  const page = boot(t);
+  const { window, document, clock } = page;
+  const dragged = verticalDrag(page, { dy: -80 });
+  clock.advance(10);
+  dragged.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      detail: 1,
+    }),
+  );
+  clock.advance(100);
+
+  assert.equal(document.getElementById("topic").hidden, true);
+  document.querySelector(".slot.active .card").click();
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+});
+
 test("a fresh tap with the same pointer ID is not mistaken for a drag click", (t) => {
   const page = boot(t);
   const { window, document, clock } = page;
