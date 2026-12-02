@@ -9,16 +9,19 @@ await import("../src/app.js");
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-async function setup(t, hash = "") {
+async function setup(t, hash = "", options = {}) {
   const window = new Window({ url: `https://kryzi.test/${hash}` });
-  window.document.write(markup);
-  const app = globalThis.KryziApp.mount(window.document, { splashMs: 0 });
-  t.after(() => {
-    app.destroy();
-    window.happyDOM.abort();
+  t.after(async () => {
+    await window.happyDOM.abort();
   });
+  window.document.write(markup);
+  const app = globalThis.KryziApp.mount(window.document, {
+    splashMs: 0,
+    ...options,
+  });
+  t.after(() => app.destroy());
   await new Promise((resolve) => window.setTimeout(resolve, 5));
-  return { window, document: window.document };
+  return { window, document: window.document, app };
 }
 
 function pointer(window, target, type, x, id = 1) {
@@ -119,6 +122,14 @@ test("Coming soon stays on the selector with an accessible announcement", async 
     document.querySelector("#selection-status").textContent,
     /sắp ra mắt/i,
   );
+  assert.equal(
+    document.querySelector("#selection-status").getAttribute("role"),
+    "status",
+  );
+  assert.equal(
+    document.querySelector("#selection-status").getAttribute("aria-live"),
+    "polite",
+  );
 });
 
 test("keyboard arrows browse, Enter opens, and back restores the selected topic", async (t) => {
@@ -170,4 +181,115 @@ test("a category tile can be tapped directly", async (t) => {
   const { document, window } = await setup(t);
   document.querySelector('.fan-item[data-index="1"]').click();
   assert.equal(window.location.hash, "#code");
+});
+
+test("a tile tap keeps its original click target; capture begins only when dragging", async (t) => {
+  const { document, window } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  let captures = 0;
+  wheel.setPointerCapture = () => {
+    captures += 1;
+  };
+  pointer(window, wheel.querySelector('[data-index="1"]'), "pointerdown", 200);
+  assert.equal(
+    captures,
+    0,
+    "capturing the parent on pointerdown would retarget the click away from the tile",
+  );
+  pointer(window, window, "pointermove", 150);
+  assert.equal(captures, 1);
+  pointer(window, window, "pointercancel", 150);
+});
+
+test("skip intro works immediately and its original timer cannot replay navigation", async (t) => {
+  const { document, window } = await setup(t, "", { splashMs: 40 });
+  assert.equal(document.querySelector("#app").hidden, true);
+  document.querySelector("#skip-intro").click();
+  document.querySelector("#preview").click();
+  await new Promise((resolve) => window.setTimeout(resolve, 60));
+  assert.equal(document.querySelector("#topic-title").textContent, "AI");
+  assert.equal(document.querySelector("#topic-screen").hidden, false);
+});
+
+test("lost capture cancels the gesture and a fresh gesture still works", async (t) => {
+  const { document, window } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  pointer(window, wheel, "pointerdown", 200);
+  pointer(window, window, "pointermove", 132);
+  pointer(window, wheel, "lostpointercapture", 132);
+  assert.equal(window.location.hash, "");
+  assert.equal(document.querySelector("#selected-name").textContent, "AI");
+  gesture(window, wheel, 200, 132);
+  assert.equal(window.location.hash, "#code");
+});
+
+test("arrows update category icon, hue, marker and an honest empty page", async (t) => {
+  const { document } = await setup(t);
+  document.querySelector("#next").click();
+  assert.equal(document.querySelector("#fan-position").textContent, "02 / 07");
+  assert.equal(
+    document.querySelector("#app").style.getPropertyValue("--accent"),
+    "#93c9f6",
+  );
+  assert.equal(
+    document.querySelector('.fan-item[aria-current="true"]').dataset.index,
+    "1",
+  );
+  document.querySelector("#preview").click();
+  assert.ok(document.querySelector("#topic-emblem svg"));
+  assert.match(
+    document.querySelector(".empty-state").textContent,
+    /đang được chuẩn bị/,
+  );
+});
+
+test("destroy and remount leave exactly one set of controls and no active drag", async (t) => {
+  const { document, window, app } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  pointer(window, wheel, "pointerdown", 200);
+  pointer(window, window, "pointermove", 132);
+  app.destroy();
+  const remounted = globalThis.KryziApp.mount(document, { splashMs: 0 });
+  t.after(() => remounted.destroy());
+  await new Promise((resolve) => window.setTimeout(resolve, 5));
+  assert.equal(document.querySelectorAll(".fan-item").length, 7);
+  assert.equal(document.querySelectorAll("#topic-dots span").length, 7);
+  assert.equal(wheel.classList.contains("is-dragging"), false);
+});
+
+test("routing away cancels a held gesture and hidden controls cannot reopen a topic", async (t) => {
+  const { document, window } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  pointer(window, wheel, "pointerdown", 200);
+  pointer(window, window, "pointermove", 132);
+  window.history.pushState(null, "", "#music");
+  window.dispatchEvent(new window.HashChangeEvent("hashchange"));
+  pointer(window, window, "pointerup", 64);
+  document.querySelector("#preview").click();
+  document.querySelector('.fan-item[data-index="0"]').click();
+  assert.equal(window.location.hash, "#music");
+  assert.equal(document.querySelector("#topic-title").textContent, "Music");
+});
+
+test("touch capture transferring from a child to its surface must not cancel dragging", async (t) => {
+  const { document, window } = await setup(t);
+  const wheel = document.querySelector("#wheel");
+  const tile = wheel.querySelector('[data-index="0"]');
+  pointer(window, tile, "pointerdown", 200);
+  pointer(window, window, "pointermove", 132);
+  pointer(window, tile, "lostpointercapture", 132);
+  assert.equal(document.querySelector("#selected-name").textContent, "Code");
+  pointer(window, window, "pointerup", 132);
+  assert.equal(window.location.hash, "#code");
+});
+
+test("a preview text child losing implicit touch capture must not cancel the swipe", async (t) => {
+  const { document, window } = await setup(t);
+  const child = document.querySelector("#selected-name");
+  pointer(window, child, "pointerdown", 200);
+  pointer(window, window, "pointermove", 132);
+  pointer(window, child, "lostpointercapture", 132);
+  assert.equal(document.querySelector("#selected-name").textContent, "Code");
+  pointer(window, window, "pointerup", 132);
+  assert.equal(window.location.hash, "");
 });

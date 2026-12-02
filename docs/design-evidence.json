@@ -1,0 +1,39 @@
+{
+  "contract": "selector-design.md",
+  "targetViewports": ["375x667", "390x844", "480x960", "1440x900"],
+  "accessibility": {
+    "status": "untested",
+    "evidence": "DOM tests cover focus, keyboard and live-region semantics; rendered contrast, target sizes and native browser input are not verified."
+  },
+  "responsive": {
+    "status": "untested",
+    "evidence": "Browser disconnected; no screenshot or layout measurement is available."
+  },
+  "contentStates": {
+    "loading": {
+      "status": "pass",
+      "evidence": "DOM tests cover splash completion, skip and reduced-motion startup."
+    },
+    "empty": {
+      "status": "pass",
+      "evidence": "DOM test confirms honest preparing-content message and back action."
+    },
+    "error": {
+      "status": "pass",
+      "evidence": "Startup failure test confirms visible retry message."
+    },
+    "partial": {
+      "status": "not-applicable",
+      "reason": "No API or partial dataset is loaded."
+    },
+    "success": {
+      "status": "pass",
+      "evidence": "DOM tests confirm selected topic route and focused heading."
+    },
+    "permission": {
+      "status": "not-applicable",
+      "reason": "No device permissions or authentication are requested."
+    }
+  },
+  "renderedEvidence": []
+}

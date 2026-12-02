@@ -2,55 +2,57 @@
 
 ## Yêu cầu đã chốt
 
-- Làm bản web trước, hướng tới đóng gói APK Android sau.
-- Lưu code và tiến trình theo từng mốc trên repo GitHub public.
-- Mốc đầu: khi mở app, hiện tên **KryziBooks** với hiệu ứng sao lấy cảm hứng
-  từ không gian trong Among Us. Hình quyển sách và hiệu ứng được tự tạo bằng SVG/CSS.
+- Web trước, APK Android sau. Ưu tiên giao diện dọc phủ kín vùng hiển thị.
+- Lưu tiến trình theo mốc lên repo public `LSiuLink/KryziBooks`.
+- Splash hiện KryziBooks cùng ngôi sao/không gian gợi cảm hứng Among Us;
+  tự tạo SVG và chuyển động.
+- Trang chính hỏi **“Bạn muốn gì?”** và có nửa vòng cung dạng cánh quạt.
+  Thiết kế riêng, không dùng artwork/logo Omnitrix.
+- Mục chọn: AI, Code, Game, Education, Music, Ẩm thực, Coming soon.
+- Kéo vòng cung rồi buông để vào mục. Hoặc vuốt vùng giới thiệu để đổi mục,
+  rồi chạm để vào. Có thể chạm trực tiếp ô trên cung.
 
 ## Đã có
 
-- `index.html` và `styles.css`: màn hình mở đầu, logo sách, tên app hiện dần,
-  sao vụt ngang và sao lấp lánh, hỗ trợ `prefers-reduced-motion`.
-- Animation tự kết thúc trong vòng 5 giây; nội dung vẫn hiện sau đó.
-- Theo phản hồi người dùng: ưu tiên màn hình dọc. Preview dùng khung 9:16 (rộng
-  tối đa 480px trên màn hình lớn); điện thoại dọc dùng toàn bộ chiều rộng và ít
-  nhất toàn bộ chiều cao viewport. Máy dài hơn 9:16 tự giãn chiều cao để phủ kín.
-- Có `viewport-fit=cover` và khoảng đệm theo safe area cho camera/thanh điều hướng.
-- Trang chạy trực tiếp trong trình duyệt, chưa cần cài dependencies hay build.
-- `.gitignore` loại trừ cấu hình bí mật và đầu ra sinh tự động.
+- Splash tự chuyển trang sau 4,8 giây; nút bỏ qua; reduced-motion vào ngay.
+- Vòng cung xoay liên tục theo ngón tay, chọn mục gần nhất khi buông.
+- Mỗi mục có icon SVG riêng, màu nhấn, mô tả và chỉ báo vị trí.
+- Nút trước/sau, phím mũi tên, Enter/Space, focus rõ ràng, live region.
+- Trang chủ đề theo hash (`#ai`, `#code`, `#game`, `#education`, `#music`, `#food`),
+  có nút quay lại và trạng thái nội dung đang chuẩn bị.
+- Coming soon không mở route. Không dựng thư viện/số lượng nội dung giả.
+- Hủy kéo, mất capture, đa chạm, điều hướng khi giữ tay và cú click phát sinh sau
+  thao tác kéo đã có bảo vệ.
+- JS classic chạy với file HTML trực tiếp; không có thư viện runtime hay build.
 
-## Giới hạn hiện tại
+## Kiểm tra đã thực hiện
 
-- Đây là bản xem trước màn hình khởi động. Dòng “Đang mở thư viện” là minh họa;
-  chưa có dữ liệu tải, màn hình thư viện hoặc chuyển trang sau khi tải.
-- Font tải từ Google Fonts; khi offline dùng font dự phòng.
-- Browser của harness chưa kết nối được, nên chưa xác nhận hiển thị thực tế
-  trên điện thoại/desktop hoặc quay video animation.
-- Chưa có JavaScript, backend, tài khoản người dùng hay bản APK.
-- Trang phủ kín vùng hiển thị được cấp; khung nhúng trong chat và thanh trình duyệt
-  do ứng dụng chứa quản lý. CSS không tự bật chế độ fullscreen hay khóa xoay màn hình.
+- `pnpm run test:coverage`: 33/33 PASS; lines 100%, branches 95,52%, functions 94,74%.
+- `pnpm run format:check`: PASS. `git diff --check`: PASS.
+- `pnpm audit --audit-level high`: không tìm thấy lỗ hổng đã biết.
+- Có kiểm thử lỗi khởi động, reduced motion, focus/route, gesture và remount.
+- Chi tiết RED/GREEN trong `docs/selector.tdd.md`; RED checkpoint `e8ed732`.
 
-## Kiểm tra mốc đầu
+## Giới hạn / việc chưa xác nhận
 
-- Kiểm tra tĩnh: HTML đọc được, có một heading chính, stylesheet cục bộ tồn tại,
-  có tên thương hiệu và quy tắc reduced-motion, dấu ngoặc CSS cân bằng.
-- Review bảo mật: không phát hiện bí mật hay lỗi chặn public trong HTML/CSS.
-- Đã chỉnh sau review: bỏ scale landscape bị animation ghi đè, cho phép cuộn khi
-  thiếu chiều cao, đưa footer vào luồng bố cục, tăng tương phản footer và giới hạn
-  thời gian animation.
-- Chưa có kiểm thử trình duyệt thực tế; các kiểm tra tĩnh không chứng minh bố cục
-  hoặc chuyển động render đúng trên mọi thiết bị.
+- Browser của harness chưa kết nối. Chưa có screenshot, kiểm tra render trên
+  điện thoại/desktop, đo hiệu năng hoặc kiểm tra pointer capture native bằng E2E.
+  DOM test không thay thế các bước này. Gate hình ảnh hiện chưa đạt vì thiếu bằng chứng render.
+- Cần người dùng xem cảm giác kéo và độ mượt qua preview; chưa chốt thiết kế cuối.
+- Nội dung thật trong mỗi mục chưa xây. Chưa có backend, đăng nhập, APK, Pages.
+- Google Fonts cần mạng; offline dùng font dự phòng.
+- CSS phủ vùng viewport được cấp; khung chat, thanh browser và fullscreen hệ thống
+  do ứng dụng chứa quản lý. Chưa khóa xoay màn hình.
 
 ## Tiếp tục từ đây
 
-1. Mở `index.html`, kiểm tra animation ở màn hình điện thoại và desktop.
-2. Lấy phản hồi của người dùng về chuyển động sao, màu sắc và logo.
-3. Chốt các chức năng chính của app trước khi xây màn hình kế tiếp.
-4. Khi có màn hình chính, nối vòng đời khởi động vào việc khởi tạo app thực tế.
-5. Khi bản web ổn định, thêm Capacitor để tạo bản Android.
+1. Xem preview vòng chọn trên điện thoại, lấy phản hồi về cung tròn và chuyển động.
+2. Khi có browser, kiểm tra 375×667, 390×844, 480×960, 1440×900; zoom, thao tác
+   thật, quay lại bằng browser và reduced motion. Lưu screenshot cùng evidence.
+3. Chốt chức năng và nguồn nội dung cho từng chủ đề trước khi xây trang chuyên mục.
+4. Khi bản web ổn định, thêm Capacitor để đóng gói Android.
 
-## Cách làm việc ở phiên tiếp theo
+## Quy tắc tiếp tục
 
-Đọc `README.md`, `STATUS.md`, `git status` và các commit gần nhất trước khi sửa.
-Cập nhật file trạng thái và đẩy một commit sau mỗi mốc đã kiểm tra. Không đưa token,
-mật khẩu hoặc thông tin đăng nhập GitHub vào repo.
+Đọc README, STATUS, `git status` và commit gần nhất. Chạy test sau thay đổi hành vi,
+cập nhật trạng thái rồi đẩy mốc lên GitHub. Không đưa token/mật khẩu vào repo.
