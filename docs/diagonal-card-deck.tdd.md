@@ -1,4 +1,8 @@
-# TDD evidence: bộ thẻ chéo kéo dọc
+# Historical TDD evidence: bộ thẻ chéo kéo dọc
+
+> This records the prior vertical-card implementation. The current app replaces
+> that interaction with a touch-anchored topic fan; see
+> [`touch-fan-selection.tdd.md`](touch-fan-selection.tdd.md) for current evidence.
 
 **Ngày:** 2026-12-02  
 **Nguồn yêu cầu:** yêu cầu người dùng đổi bộ chọn vòng xoay thành các thẻ có thể

@@ -98,54 +98,24 @@ function pointer(window, target, type, x = 100, id = 1, extra = {}) {
   );
 }
 
-function slotStyle(document, index) {
-  const slot = document.querySelectorAll(".slot")[index],
-    value = (name) => parseFloat(slot.style.getPropertyValue(name));
-  return {
-    slot,
-    x: value("--x"),
-    y: value("--y"),
-    scale: value("--scale"),
-    visible: value("--visible"),
-  };
-}
-
 const selectedName = (document) =>
   document.getElementById("selected-name").textContent;
-const activePosition = (document) => {
-  const slot = document.querySelector(".slot.active");
+
+function fanPoint(document, index) {
+  const stage = document.getElementById("stage"),
+    slot = document.querySelectorAll(".slot")[index],
+    rect = stage.getBoundingClientRect();
   return {
-    x: parseFloat(slot.style.getPropertyValue("--x")),
-    y: parseFloat(slot.style.getPropertyValue("--y")),
-    scale: parseFloat(slot.style.getPropertyValue("--scale")),
+    x:
+      rect.left +
+      Number(stage.dataset.originX) +
+      parseFloat(slot.style.getPropertyValue("--x")),
+    y:
+      rect.top +
+      Number(stage.dataset.originY) +
+      parseFloat(slot.style.getPropertyValue("--y")),
   };
-};
-const close = (actual, expected, message = "") =>
-  assert.ok(
-    Math.abs(actual - expected) < 0.001,
-    `${message}: ${actual} vs ${expected}`,
-  );
-
-function verticalDrag(page, { dy = -70, duration = 500, cancel = false } = {}) {
-  const { window, document, clock } = page,
-    startY = 300,
-    steps = 5,
-    card = document.querySelector(".slot.active .card"),
-    stage = document.getElementById("stage");
-  pointer(window, card, "pointerdown", 200, 1, { clientY: startY });
-  for (let i = 1; i <= steps; i++) {
-    clock.advance(duration / steps);
-    pointer(window, stage, "pointermove", 200, 1, {
-      clientY: startY + (dy * i) / steps,
-    });
-  }
-  pointer(window, stage, cancel ? "pointercancel" : "pointerup", 200, 1, {
-    clientY: startY + dy,
-  });
-  return card;
 }
-
-const settle = (page) => page.clock.advance(600);
 
 test("loading starts with the original illustrated splash", (t) => {
   const { document, errors } = boot(t, { screen: "loading" });
@@ -154,6 +124,109 @@ test("loading starts with the original illustrated splash", (t) => {
   assert.ok(document.querySelector(".splash-mark path"));
   assert.equal(document.querySelectorAll(".star").length, 10);
   assert.deepEqual(errors, []);
+});
+
+test("a touch anywhere opens the topic fan at a screen-safe anchor", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page;
+  pointer(window, document.getElementById("home"), "pointerdown", 2, 4, {
+    clientY: 2,
+  });
+
+  const app = document.getElementById("app"),
+    stage = document.getElementById("stage"),
+    originX = Number(stage.dataset.originX),
+    originY = Number(stage.dataset.originY),
+    radius = Number(stage.dataset.fanRadius);
+  assert.equal(document.getElementById("title").textContent, "Bạn muốn gì?");
+  assert.ok(app.classList.contains("fan-open"));
+  assert.ok(app.classList.contains("fan-selecting"));
+  assert.ok(app.classList.contains("fan-interacted"));
+  assert.equal(document.activeElement, document.getElementById("title"));
+  assert.match(
+    markup,
+    /\.fan-interacted\s+\.card\s*\{[^}]*animation:\s*none/s,
+    "Fan unfolding is disabled during the initiating gesture",
+  );
+  assert.ok(
+    originX > 2 && originY > 2,
+    "Edge touch repositions the fan inward",
+  );
+  assert.equal(document.querySelectorAll(".slot").length, 7);
+  assert.ok(radius > 0, "Cards spread from the touch anchor");
+  assert.equal(document.querySelector(".slot.active").dataset.index, "0");
+});
+
+test("dragging over a topic highlights it and release opens that topic", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document, clock } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 4, {
+    clientY: 360,
+  });
+
+  const target = document.querySelectorAll(".slot")[2],
+    x =
+      Number(stage.dataset.originX) +
+      parseFloat(target.style.getPropertyValue("--x")),
+    y =
+      Number(stage.dataset.originY) +
+      parseFloat(target.style.getPropertyValue("--y"));
+  pointer(window, stage, "pointermove", x, 4, { clientY: y });
+
+  assert.equal(document.querySelector(".slot.active").dataset.index, "2");
+  assert.equal(document.getElementById("selected-name").textContent, "Game");
+  pointer(window, stage, "pointerup", x, 4, { clientY: y });
+  clock.advance(100);
+  assert.equal(document.getElementById("topic").hidden, false);
+  assert.equal(document.getElementById("topic-title").textContent, "Game");
+});
+
+test("drag selection keeps all radial cards inside the stage bounds", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 1, 5, {
+    clientY: 1,
+  });
+
+  const originX = Number(stage.dataset.originX),
+    originY = Number(stage.dataset.originY),
+    width = Number(stage.dataset.fanWidth),
+    height = Number(stage.dataset.fanHeight);
+  for (const slot of document.querySelectorAll(".slot")) {
+    const x = originX + parseFloat(slot.style.getPropertyValue("--x")),
+      y = originY + parseFloat(slot.style.getPropertyValue("--y")),
+      scale = parseFloat(slot.style.getPropertyValue("--scale")),
+      cardWidth = (Number(stage.dataset.cardWidth) * scale) / 2,
+      cardHeight = (Number(stage.dataset.cardHeight) * scale) / 2;
+    assert.ok(x - cardWidth >= 0, "Card left edge stays visible");
+    assert.ok(x + cardWidth <= width, "Card right edge stays visible");
+    assert.ok(y - cardHeight >= 0, "Card top edge stays visible");
+    assert.ok(y + cardHeight <= height, "Card bottom edge stays visible");
+  }
+});
+
+test("keyboard activation opens an accessible fan without selecting a topic", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { document, clock } = page,
+    hub = document.getElementById("hub");
+  hub.dispatchEvent(
+    new page.window.KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  clock.advance(100);
+
+  assert.ok(document.getElementById("app").classList.contains("fan-open"));
+  assert.equal(document.getElementById("topic").hidden, true);
+  assert.equal(
+    document.querySelectorAll(".slot .card[tabindex='0']").length,
+    7,
+  );
+  assert.equal(document.activeElement, document.querySelector(".slot .card"));
 });
 
 for (const reduced of [true, false]) {
@@ -241,206 +314,96 @@ test("single HTML keeps offline assets and drops the old speed rail and orbit", 
   );
 });
 
-test("main deck runs diagonally from top-right to bottom-left with the center card largest", (t) => {
-  const { document } = boot(t);
-  const center = slotStyle(document, 0),
-    next = slotStyle(document, 1),
-    farNext = slotStyle(document, 2),
-    previous = slotStyle(document, 6),
-    farPrevious = slotStyle(document, 5);
-
-  close(center.x, 0, "Active card is horizontally centered");
-  close(center.y, 0, "Active card is vertically centered");
-  close(center.scale, 1, "Active card is full size");
-  assert.equal(center.slot.classList.contains("active"), true);
-
-  assert.ok(next.x < 0 && next.y > 0, "Next card sits below-left");
-  assert.ok(previous.x > 0 && previous.y < 0, "Previous card sits above-right");
-  assert.ok(farNext.x < next.x && farNext.y > next.y);
-  assert.ok(farPrevious.x > previous.x && farPrevious.y < previous.y);
-  assert.ok(next.scale < center.scale && previous.scale < center.scale);
-  assert.ok(farNext.scale < next.scale && farPrevious.scale < previous.scale);
-  assert.ok(center.visible > next.visible && next.visible > 0);
-  assert.equal(
-    slotStyle(document, 3).visible,
-    0,
-    "Distant cards leave the deck",
-  );
-
-  const width = parseFloat(
-      document.getElementById("stage").style.getPropertyValue("--card-width"),
-    ),
-    height = parseFloat(
-      document.getElementById("stage").style.getPropertyValue("--card-height"),
-    );
-  assert.ok(width >= 344 * 0.42, `Center card should be large: ${width}`);
-  assert.ok(height >= width * 1.25 && height <= 310);
+test("the topic cards fan evenly around the touch anchor", (t) => {
+  const { document } = boot(t),
+    stage = document.getElementById("stage"),
+    points = Array.from({ length: 7 }, (_, i) => fanPoint(document, i));
+  assert.equal(document.querySelectorAll(".slot").length, 7);
+  assert.equal(document.querySelectorAll(".slot.active").length, 1);
+  assert.equal(document.querySelector(".slot.active").dataset.index, "0");
+  assert.ok(points.every((point) => Number.isFinite(point.x + point.y)));
+  assert.ok(Number(stage.dataset.fanRadius) > 0);
+  assert.equal(document.getElementById("previous"), null);
+  assert.equal(document.getElementById("next"), null);
 });
 
-test("dragging up and down follows the finger, then snaps to a topic", (t) => {
-  const page = boot(t);
-  const { window, document, clock } = page;
-  assert.equal(selectedName(document), "AI");
-
-  pointer(
-    window,
-    document.querySelector(".slot.active .card"),
-    "pointerdown",
-    200,
-    1,
-    {
-      clientY: 300,
-    },
-  );
-  clock.advance(40);
-  pointer(window, document.getElementById("stage"), "pointermove", 200, 1, {
-    clientY: 260,
+test("a neutral touch opens the fan without accidentally choosing a topic", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page,
+    app = document.getElementById("app");
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 9, {
+    clientY: 360,
   });
-  const moving = slotStyle(document, 0);
-  close(moving.y, -40, "Dragged card follows the finger vertically");
-  assert.ok(moving.x > 0, "Dragged card also leans toward the top-right");
-  assert.ok(
-    slotStyle(document, 1).scale > 0.85,
-    "Incoming card grows while approaching the center",
-  );
-  pointer(window, document.getElementById("stage"), "pointerup", 200, 1, {
-    clientY: 260,
+  pointer(window, document.getElementById("stage"), "pointerup", 180, 9, {
+    clientY: 360,
   });
-  settle(page);
-  assert.equal(
-    selectedName(document),
-    "AI",
-    "Short pull returns to the center",
-  );
-
-  verticalDrag(page, { dy: -80 });
-  settle(page);
-  assert.equal(
-    selectedName(document),
-    "Code",
-    "Long pull up reaches the next topic",
-  );
-  close(activePosition(document).y, 0);
-
-  verticalDrag(page, { dy: 80 });
-  settle(page);
-  assert.equal(
-    selectedName(document),
-    "AI",
-    "Pull down returns to the previous topic",
-  );
-});
-
-test("a quick flick advances but a slow pull snaps back", (t) => {
-  const fast = boot(t, { reduced: false }),
-    slow = boot(t, { reduced: false });
-  verticalDrag(fast, { dy: -40, duration: 80 });
-  verticalDrag(slow, { dy: -40, duration: 500 });
-  assert.equal(fast.clock.activeFrames > 0, true, "Fast release animates");
-  settle(fast);
-  settle(slow);
-  assert.equal(selectedName(fast.document), "Code");
-  assert.equal(selectedName(slow.document), "AI");
-  const stopped = fast.document.querySelector(".slot.active").style.cssText;
-  fast.clock.advance(1500);
-  assert.equal(
-    fast.document.querySelector(".slot.active").style.cssText,
-    stopped,
-    "No endless inertia after the snap",
-  );
-  assert.equal(fast.clock.activeFrames, 0);
-});
-
-test("reduced motion snaps immediately without animation frames", (t) => {
-  const page = boot(t);
-  verticalDrag(page, { dy: -80 });
-  assert.equal(selectedName(page.document), "Code");
-  close(activePosition(page.document).x, 0);
-  close(activePosition(page.document).y, 0);
-  assert.equal(page.clock.activeFrames, 0);
-});
-
-test("a drag never opens a topic and later taps still work", (t) => {
-  const page = boot(t);
-  const { document, clock } = page;
-  const dragged = verticalDrag(page, { dy: -80 });
-  clock.advance(10);
-  pointer(page.window, dragged, "click", 200, 1, { detail: 1 });
+  assert.ok(app.classList.contains("fan-open"));
+  assert.equal(app.classList.contains("fan-selecting"), false);
   assert.equal(document.getElementById("topic").hidden, true);
-  const active = document.querySelector(".slot.active .card");
-  active.click();
-  clock.advance(100);
-  assert.equal(document.getElementById("topic").hidden, false);
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
 });
 
-test("a later pointerdown does not clear a pending drag click", (t) => {
-  const page = boot(t);
-  const { window, document, clock } = page;
-  const dragged = verticalDrag(page, { dy: -80 });
-
-  pointer(window, document.getElementById("previous"), "pointerdown", 100, 2);
-  clock.advance(10);
-  pointer(window, dragged, "click", 200, 1, { detail: 1 });
-  assert.equal(document.getElementById("topic").hidden, true);
-
-  document.querySelector(".slot.active .card").click();
-  clock.advance(100);
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
-});
-
-test("a pointerless synthesized click is suppressed after a drag", (t) => {
-  const page = boot(t);
-  const { window, document, clock } = page;
-  const dragged = verticalDrag(page, { dy: -80 });
-  clock.advance(10);
-  dragged.dispatchEvent(
-    new window.MouseEvent("click", {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-    }),
-  );
-  clock.advance(100);
-
-  assert.equal(document.getElementById("topic").hidden, true);
-  document.querySelector(".slot.active .card").click();
-  clock.advance(100);
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
-});
-
-test("a fresh tap with the same pointer ID is not mistaken for a drag click", (t) => {
-  const page = boot(t);
-  const { window, document, clock } = page;
-  verticalDrag(page, { dy: -80 });
-  const active = document.querySelector(".slot.active .card");
-
-  pointer(window, active, "pointerdown", 200, 1);
-  pointer(window, active, "pointerup", 200, 1);
-  pointer(window, active, "click", 200, 1, { detail: 1 });
-  clock.advance(100);
-
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
-});
-
-test("a swipe back to its start suppresses the click and leaves no stale fling", (t) => {
-  const page = boot(t, { reduced: false });
-  const { window, document, clock } = page,
-    card = document.querySelector(".slot.active .card"),
+test("releasing away from all cards leaves the fan open", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page,
     stage = document.getElementById("stage");
-  pointer(window, card, "pointerdown", 200, 1, { clientY: 300 });
-  clock.advance(50);
-  pointer(window, stage, "pointermove", 200, 1, { clientY: 240 });
-  clock.advance(50);
-  pointer(window, stage, "pointermove", 200, 1, { clientY: 300 });
-  clock.advance(200);
-  pointer(window, stage, "pointerup", 200, 1, { clientY: 300 });
-  card.click();
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 10, {
+    clientY: 360,
+  });
+  pointer(window, stage, "pointermove", 20, 10, { clientY: 220 });
+  pointer(window, stage, "pointerup", 20, 10, { clientY: 220 });
+  assert.ok(document.getElementById("app").classList.contains("fan-open"));
   assert.equal(document.getElementById("topic").hidden, true);
-  settle(page);
-  assert.equal(selectedName(document), "AI");
-  assert.equal(clock.activeFrames, 0);
 });
+
+test("pointer ownership is preserved until the initiating pointer releases over a card", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document, clock } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 12, {
+    clientY: 360,
+  });
+  const target = fanPoint(document, 2);
+  pointer(window, stage, "pointerdown", 80, 13, {
+    clientY: 80,
+    isPrimary: false,
+  });
+  pointer(window, stage, "pointermove", target.x, 13, { clientY: target.y });
+  pointer(window, stage, "pointerup", target.x, 13, { clientY: target.y });
+  assert.equal(document.getElementById("topic").hidden, true);
+  assert.ok(document.getElementById("app").classList.contains("fan-selecting"));
+
+  pointer(window, stage, "pointermove", target.x, 12, { clientY: target.y });
+  pointer(window, stage, "pointerup", target.x, 12, { clientY: target.y });
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Game");
+});
+
+for (const reason of ["pointercancel", "blur", "visibilitychange", "resize"]) {
+  test(`fan gesture cancels safely on ${reason}`, (t) => {
+    const page = boot(t, { screen: "welcome", reduced: false });
+    const { window, document } = page,
+      stage = document.getElementById("stage");
+    pointer(window, document.getElementById("home"), "pointerdown", 180, 15, {
+      clientY: 360,
+    });
+    const target = fanPoint(document, 2);
+    pointer(window, stage, "pointermove", target.x, 15, { clientY: target.y });
+    if (reason === "pointercancel")
+      pointer(window, stage, reason, target.x, 15, { clientY: target.y });
+    else if (reason === "visibilitychange") {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: true,
+      });
+      document.dispatchEvent(new window.Event(reason));
+    } else window.dispatchEvent(new window.Event(reason));
+    assert.equal(document.getElementById("topic").hidden, true);
+    assert.equal(
+      document.getElementById("app").classList.contains("fan-selecting"),
+      false,
+    );
+  });
+}
 
 test("card taps, back and Coming soon keep their routing", (t) => {
   const { document, clock } = boot(t);
@@ -464,56 +427,26 @@ test("card taps, back and Coming soon keep their routing", (t) => {
   );
 });
 
-test("previous and next controls accumulate, update copy, and wrap", (t) => {
-  const page = boot(t, { reduced: false });
-  const { document } = page;
-  for (let i = 0; i < 3; i++) document.getElementById("next").click();
-  settle(page);
-  assert.equal(selectedName(document), "Education");
-  assert.equal(document.getElementById("count").textContent, "04 / 07");
-  for (let i = 0; i < 5; i++) document.getElementById("previous").click();
-  settle(page);
-  assert.equal(selectedName(document), "Ẩm thực");
-  assert.equal(document.getElementById("count").textContent, "06 / 07");
-  const activeDot = [...document.querySelectorAll(".dot")].findIndex((dot) =>
-    dot.classList.contains("active"),
-  );
-  assert.equal(activeDot, 5);
+test("all radial cards are keyboard reachable and activate the focused topic", (t) => {
+  const { document, clock } = boot(t);
+  const cards = [...document.querySelectorAll(".slot .card")];
+  assert.equal(cards.filter((card) => card.tabIndex === 0).length, 7);
+  cards[1].focus();
+  cards[1].click();
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Code");
+  assert.match(document.getElementById("status").textContent, /Code/);
 });
 
-test("arrow keys browse the deck and prevent scrolling", (t) => {
-  const { window, document, clock } = boot(t);
-  const card = document.querySelector(".slot.active .card");
-  const down = new window.KeyboardEvent("keydown", {
-    key: "ArrowDown",
-    bubbles: true,
-    cancelable: true,
-  });
-  card.dispatchEvent(down);
-  assert.equal(down.defaultPrevented, true);
-  clock.advance(100);
-  assert.equal(selectedName(document), "Code");
-  card.dispatchEvent(
-    new window.KeyboardEvent("keydown", {
-      key: "ArrowUp",
-      bubbles: true,
-      cancelable: true,
-    }),
-  );
-  clock.advance(100);
-  assert.equal(selectedName(document), "AI");
-});
-
-test("a later main-screen tap on the selection opens its centered topic", (t) => {
+test("the selected-topic summary remains a keyboard-accessible shortcut", (t) => {
   const page = boot(t);
   const { document, clock } = page;
-  document.getElementById("next").click();
-  clock.advance(100);
+  assert.equal(selectedName(document), "AI");
   document.getElementById("selection").click();
   clock.advance(100);
   assert.equal(document.getElementById("topic").hidden, false);
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
-  assert.equal(page.window.location.hash, "#code");
+  assert.equal(document.getElementById("topic-title").textContent, "AI");
+  assert.equal(page.window.location.hash, "#ai");
 });
 
 test("popstate during the return animation completes the transition", (t) => {
@@ -534,41 +467,13 @@ test("popstate during the return animation completes the transition", (t) => {
   assert.equal(window.location.hash, "#home");
 });
 
-for (const reason of ["pointercancel", "blur", "visibilitychange", "resize"]) {
-  test(`deck settles cleanly on ${reason}`, (t) => {
-    const page = boot(t, { reduced: false });
-    const { window, document, clock } = page,
-      card = document.querySelector(".slot.active .card"),
-      stage = document.getElementById("stage");
-    pointer(window, card, "pointerdown", 200, 1, { clientY: 300 });
-    clock.advance(40);
-    pointer(window, stage, "pointermove", 200, 1, { clientY: 230 });
-    if (reason === "pointercancel") pointer(window, stage, reason, 200, 1);
-    else if (reason === "visibilitychange") {
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        value: true,
-      });
-      document.dispatchEvent(new window.Event(reason));
-    } else window.dispatchEvent(new window.Event(reason));
-    clock.advance(1000);
-    const active = activePosition(document);
-    close(active.x, 0, "Active card settles at the center");
-    close(active.y, 0);
-    close(active.scale, 1);
-    assert.equal(clock.activeFrames, 0);
-    assert.equal(document.getElementById("topic").hidden, true);
-  });
-}
-
-test("opening a topic cancels an in-flight snap and hidden controls stay inert", (t) => {
+test("opening a topic prevents hidden fan cards from receiving input", (t) => {
   const page = boot(t, { reduced: false });
   const { window, document, clock } = page;
-  verticalDrag(page, { dy: -80 });
-  document.getElementById("selection").click();
+  document.querySelectorAll(".slot .card")[2].click();
   clock.advance(1000);
   assert.equal(document.getElementById("topic").hidden, false);
-  assert.equal(document.getElementById("topic-title").textContent, "Code");
+  assert.equal(document.getElementById("topic-title").textContent, "Game");
   const before = document.querySelector(".slot.active").style.cssText;
   pointer(window, document.getElementById("stage"), "pointerdown", 200, 1, {
     clientY: 300,
@@ -582,45 +487,160 @@ test("opening a topic cancels an in-flight snap and hidden controls stay inert",
   assert.equal(clock.activeFrames, 0);
 });
 
-test("rapid browsing stays finite and wrapped after a full cycle", (t) => {
-  const { document, clock } = boot(t);
-  for (let i = 0; i < 16; i++) {
-    document.getElementById("previous").click();
-    clock.advance(10);
-  }
-  clock.advance(1000);
-  assert.equal(selectedName(document), "Ẩm thực");
-  assert.doesNotMatch(
-    document.getElementById("app").style.cssText,
-    /NaN|Infinity/,
+test("a release over Coming soon shows its note without routing", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 31, {
+    clientY: 360,
+  });
+  const target = fanPoint(document, 6);
+  pointer(window, stage, "pointermove", target.x, 31, { clientY: target.y });
+  pointer(window, stage, "pointerup", target.x, 31, { clientY: target.y });
+  assert.equal(document.getElementById("topic").hidden, true);
+  assert.match(
+    document.getElementById("toast").textContent,
+    /đang được chuẩn bị/,
   );
-  assert.doesNotMatch(
-    document.querySelector(".slot.active").style.cssText,
-    /NaN|Infinity/,
-  );
+  assert.equal(page.window.location.hash, "");
 });
 
-for (const height of [130, 200, 310]) {
-  test(`center card fits inside a ${height}px stage`, (t) => {
-    const { window, document } = boot(t);
-    const stage = document.getElementById("stage");
+test("a completed drag creates one route and its synthesized click cannot reopen", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document, clock } = page,
+    stage = document.getElementById("stage"),
+    target = fanPoint(document, 2);
+  let pushes = 0;
+  const pushState = window.history.pushState.bind(window.history);
+  window.history.pushState = (...args) => {
+    pushes++;
+    return pushState(...args);
+  };
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 32, {
+    clientY: 360,
+  });
+  const point = fanPoint(document, 2);
+  pointer(window, stage, "pointermove", point.x, 32, { clientY: point.y });
+  pointer(window, stage, "pointerup", point.x, 32, { clientY: point.y });
+  stage.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      detail: 1,
+    }),
+  );
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Game");
+  assert.equal(window.location.hash, "#game");
+  assert.equal(pushes, 1);
+});
+
+test("pointerup coordinates can select a card even when no pointermove was delivered", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document, clock } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 180, 33, {
+    clientY: 360,
+  });
+  const target = fanPoint(document, 4);
+  pointer(window, stage, "pointerup", target.x, 33, { clientY: target.y });
+  clock.advance(100);
+  assert.equal(document.getElementById("topic-title").textContent, "Music");
+});
+
+test("input during splash or on a topic cannot reopen the fan", (t) => {
+  const loading = boot(t, { screen: "loading" });
+  pointer(
+    loading.window,
+    loading.document.getElementById("home"),
+    "pointerdown",
+    120,
+    40,
+    { clientY: 200 },
+  );
+  assert.equal(
+    loading.document.getElementById("title").textContent,
+    "Chào mừng bạn.",
+  );
+
+  const page = boot(t);
+  page.document.querySelectorAll(".slot .card")[2].click();
+  page.clock.advance(100);
+  const topic = page.document.getElementById("topic");
+  pointer(page.window, topic, "pointerdown", 120, 41, { clientY: 200 });
+  assert.equal(
+    page.document.getElementById("app").classList.contains("fan-selecting"),
+    false,
+  );
+  assert.equal(topic.hidden, false);
+});
+
+test("returning from a chapter permits a new touch anchor", (t) => {
+  const page = boot(t);
+  const { document, window, clock } = page;
+  document.querySelectorAll(".slot .card")[1].click();
+  clock.advance(100);
+  document.getElementById("back").click();
+  clock.advance(100);
+  const stage = document.getElementById("stage"),
+    oldOrigin = Number(stage.dataset.originX);
+  pointer(window, document.getElementById("home"), "pointerdown", 380, 42, {
+    clientY: 5,
+  });
+  pointer(window, stage, "pointerup", 380, 42, { clientY: 5 });
+  assert.notEqual(Number(stage.dataset.originX), oldOrigin);
+  assert.ok(document.getElementById("app").classList.contains("fan-open"));
+});
+
+test("reanchoring at the opposite screen edge keeps every card inside the stage", (t) => {
+  const page = boot(t, { screen: "welcome" });
+  const { window, document } = page,
+    stage = document.getElementById("stage");
+  pointer(window, document.getElementById("home"), "pointerdown", 1, 22, {
+    clientY: 1,
+  });
+  pointer(window, stage, "pointerup", 1, 22, { clientY: 1 });
+  const width = Number(stage.dataset.fanWidth),
+    height = Number(stage.dataset.fanHeight),
+    originX = Number(stage.dataset.originX),
+    originY = Number(stage.dataset.originY),
+    cardWidth = Number(stage.dataset.cardWidth),
+    cardHeight = Number(stage.dataset.cardHeight);
+  assert.ok(originX > 1 && originY > 1);
+  for (const slot of document.querySelectorAll(".slot")) {
+    const x = originX + parseFloat(slot.style.getPropertyValue("--x")),
+      y = originY + parseFloat(slot.style.getPropertyValue("--y")),
+      scale = parseFloat(slot.style.getPropertyValue("--scale"));
+    assert.ok(x - (cardWidth * scale) / 2 >= 0);
+    assert.ok(x + (cardWidth * scale) / 2 <= width);
+    assert.ok(y - (cardHeight * scale) / 2 >= 0);
+    assert.ok(y + (cardHeight * scale) / 2 <= height);
+  }
+});
+
+for (const [width, height] of [
+  [320, 700],
+  [844, 390],
+  [260, 130],
+]) {
+  test(`fan geometry remains finite at ${width}x${height}`, (t) => {
+    const { window, document } = boot(t),
+      stage = document.getElementById("stage");
+    Object.defineProperty(stage, "clientWidth", {
+      configurable: true,
+      value: width,
+    });
     Object.defineProperty(stage, "clientHeight", {
       configurable: true,
       value: height,
     });
-    Object.defineProperty(stage, "clientWidth", {
-      configurable: true,
-      value: 344,
-    });
     window.dispatchEvent(new window.Event("resize"));
-    const value = (name) => parseFloat(stage.style.getPropertyValue(name), 10);
-    assert.ok(value("--card-height") <= height);
-    assert.ok(value("--card-width") >= 84);
-    assert.ok(value("--card-width") <= 344);
-    assert.equal(
-      document.querySelector(".slot.active").style.getPropertyValue("--y"),
-      "0px",
-    );
+    for (const slot of document.querySelectorAll(".slot")) {
+      assert.doesNotMatch(slot.style.cssText, /NaN|Infinity/);
+    }
+    assert.ok(Number(stage.dataset.fanRadius) >= 0);
+    assert.ok(Number(stage.dataset.cardWidth) <= width);
+    assert.ok(Number(stage.dataset.cardHeight) <= height);
   });
 }
 

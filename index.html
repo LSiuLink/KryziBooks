@@ -188,8 +188,7 @@
       .stage {
         position: relative;
         flex: 1;
-        min-height: 130px;
-        max-height: min(54dvh, 440px);
+        min-height: 240px;
         isolation: isolate;
         user-select: none;
         touch-action: pinch-zoom;
@@ -197,19 +196,10 @@
       }
       .has-cards .stage {
         overflow: hidden;
-        mask-image: linear-gradient(
-          180deg,
-          transparent 0,
-          #000 12%,
-          #000 88%,
-          transparent 100%
-        );
-        -webkit-mask-image: linear-gradient(
-          180deg,
-          transparent 0,
-          #000 12%,
-          #000 88%,
-          transparent 100%
+        background: radial-gradient(
+          ellipse at var(--origin-x) var(--origin-y),
+          #a5efd114,
+          transparent 65%
         );
       }
       .leaving .stage {
@@ -219,19 +209,20 @@
       }
       .slot {
         position: absolute;
-        left: 50%;
-        top: 50%;
+        left: var(--origin-x, 50%);
+        top: var(--origin-y, 50%);
         width: var(--card-width, 73px);
         height: var(--card-height, 98px);
         transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px))
           rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
         opacity: var(--visible, 0);
-        transition: opacity 0.3s;
+        transition:
+          transform 180ms var(--ease),
+          opacity 0.3s;
         z-index: var(--layer, 1);
         will-change: transform;
       }
-      .dragging .slot {
-        transition: none;
+      .fan-selecting .slot {
         cursor: grabbing;
       }
       .card {
@@ -292,7 +283,59 @@
         border-style: dashed;
       }
       .has-cards .card {
-        animation: land 1050ms var(--ease) var(--delay) both;
+        animation: fan-unfurl 420ms var(--ease) var(--delay) both;
+      }
+      .fan-interacted .card {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+      @keyframes fan-unfurl {
+        from {
+          opacity: 0;
+          transform: translate(var(--reverse-x), var(--reverse-y)) scale(0.2);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .fan-origin {
+        position: absolute;
+        left: var(--origin-x, 50%);
+        top: var(--origin-y, 50%);
+        transform: translate(-50%, -50%);
+        width: 46px;
+        height: 46px;
+        border: 1px solid #a5efd16b;
+        border-radius: 50%;
+        box-shadow:
+          0 0 28px #a5efd125,
+          inset 0 0 18px #a5efd118;
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+      .welcome .fan-origin {
+        display: none;
+      }
+      .fan-open .selection {
+        padding: 4px;
+      }
+      .fan-open .selection .name {
+        font-size: 26px;
+        letter-spacing: -0.8px;
+      }
+      .fan-open .selection .description {
+        display: none;
+      }
+      .fan-open .drag-hint {
+        margin: 8px 0;
+        font-size: 11px;
+      }
+      .fan-open .drag-hint span {
+        font-size: 10px;
       }
       .leaving .card {
         animation: fold-away 570ms var(--ease) var(--exit-delay) both;
@@ -434,22 +477,6 @@
         color: var(--accent);
         letter-spacing: 0.3px;
       }
-      .navline {
-        display: grid;
-        grid-template-columns: 44px 1fr 44px;
-        align-items: center;
-        gap: 15px;
-        margin: 4px 0 3px;
-      }
-      .nav {
-        width: 44px;
-        height: 44px;
-        border: 1px solid #3c5949;
-        background: #142a20;
-        border-radius: 50%;
-        font-size: 20px;
-        color: #c4d7bd;
-      }
       .drag-hint {
         margin: 0;
         text-align: center;
@@ -468,7 +495,7 @@
         touch-action: pinch-zoom;
         -webkit-user-select: none;
       }
-      .dragging .card {
+      .fan-selecting .card {
         cursor: grabbing;
       }
       .welcome-art {
@@ -503,6 +530,41 @@
         height: min(72vw, 300px);
         min-height: 0;
         max-height: none;
+      }
+      .fan-open #home {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      .fan-open .stage {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        transform: none;
+        z-index: 0;
+        touch-action: pinch-zoom;
+        cursor: crosshair;
+      }
+      .fan-open .hero,
+      .fan-open .fan-label,
+      .fan-open .controls,
+      .fan-open .hub-caption {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .fan-open .controls .selection,
+      .fan-open .controls .card {
+        pointer-events: auto;
+      }
+      .fan-open .welcome-art {
+        display: none;
+      }
+      .fan-open .hub {
+        display: none;
       }
       .welcome .hub {
         top: 50%;
@@ -542,27 +604,6 @@
       }
       .welcome .header {
         z-index: 1;
-      }
-      .dots {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 7px;
-        margin: 10px 0 0;
-        height: 10px;
-      }
-      .dot {
-        width: 4px;
-        height: 4px;
-        background: #52715c;
-        border-radius: 6px;
-        transition:
-          width 0.25s,
-          background 0.25s;
-      }
-      .dot.active {
-        width: 18px;
-        background: var(--accent);
       }
       .footer {
         display: flex;
@@ -729,24 +770,6 @@
         animation: star 2.8s var(--ease) both;
         animation-delay: var(--d);
       }
-      @keyframes land {
-        0% {
-          opacity: 0;
-          transform: translate3d(var(--drift, -35px), -80vh, 0) rotate(-25deg)
-            scale(0.68);
-        }
-        56% {
-          opacity: 1;
-          transform: translate3d(0, 10px, 0) rotate(3deg) scale(1.025);
-        }
-        76% {
-          transform: translate3d(0, -6px, 0) rotate(-1deg) scale(0.99);
-        }
-        100% {
-          opacity: 1;
-          transform: none;
-        }
-      }
       @keyframes fold-away {
         0% {
           opacity: 1;
@@ -890,13 +913,6 @@
         .selection .enter {
           min-height: 20px;
           padding-top: 3px;
-        }
-        .dots {
-          margin-top: 3px;
-        }
-        .navline {
-          margin-top: 3px;
-          margin-bottom: 0;
         }
         .footer {
           margin-top: 7px;
@@ -1175,6 +1191,7 @@
               />
             </svg>
           </div>
+          <div class="fan-origin" aria-hidden="true">✦</div>
           <div id="slots"></div>
           <button
             class="hub"
@@ -1193,11 +1210,11 @@
           </button>
         </div>
         <p class="hub-caption" id="hub-help">
-          <strong>CHẠM ĐỂ BẮT ĐẦU</strong> · MỞ BỘ THẺ CHỦ ĐỀ
+          <strong>CHẠM VÀ GIỮ Ở BẤT CỨ ĐÂU</strong>
         </p>
         <p class="welcome-hint" id="welcome-hint">
-          <span>MỘT CHẠM, MỘT THẾ GIỚI MỚI</span>Chạm nút tròn để mở bộ thẻ.<br />Kéo
-          thẻ lên hoặc xuống để đổi chương.
+          <span>MỘT CHẠM, MỘT THẾ GIỚI MỚI</span>Kéo về chủ đề bạn thích.<br />Thả
+          tay để bước vào.
         </p>
 
         <div class="controls" id="controls">
@@ -1211,18 +1228,10 @@
             <span class="description" id="selected-description"></span>
             <span class="enter" id="selected-action">Chạm để khám phá ↗</span>
           </button>
-          <div class="dots" id="dots" aria-hidden="true"></div>
-          <div class="navline">
-            <button class="nav" id="previous" aria-label="Chủ đề trước">
-              ‹
-            </button>
-            <p class="drag-hint" id="drag-hint">
-              <span>KÉO LÊN / XUỐNG</span>Đổi chương
-            </p>
-            <button class="nav" id="next" aria-label="Chủ đề tiếp theo">
-              ›
-            </button>
-          </div>
+          <p class="drag-hint" id="drag-hint">
+            <span>GIỮ · KÉO · THẢ</span>Kéo về một thẻ rồi thả để chọn. Bạn cũng
+            có thể chạm thẻ.
+          </p>
         </div>
       </section>
 
@@ -1361,28 +1370,17 @@
         const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
         const px = (value) =>
           Math.abs(value) < 0.005 ? "0px" : `${value.toFixed(2)}px`;
-        const FLICK_SPEED = 1.4,
-          SETTLE_MS = 380,
-          DRAG_THRESHOLD_PX = 6,
-          COMMIT_DISTANCE_PX = 60,
-          MAX_FLICK_SPEED = 12,
-          FLICK_WINDOW_MS = 120,
+        const DRAG_THRESHOLD_PX = 6,
           GESTURE_CLICK_TTL_MS = 1000;
         let mode = "splash",
           raw = 0,
           selected = -1,
-          drag = null;
-        let snapFrame = 0,
-          snapFrom = 0,
-          snapGoal = 0,
-          snapDelta = 0,
-          snapStartedAt = 0;
+          drag = null,
+          fanOrigin = null;
         const suppressedGestureClicks = new Map();
-        let revealTimer = 0,
-          toastTimer = 0,
-          pendingOpen = null,
+        let toastTimer = 0,
           routeTimer = 0;
-        const metrics = { stepX: 52, stepY: 110 };
+        const metrics = { width: 86, height: 117, radius: 80 };
         const slots = topics.map((t, i) => {
           const el = document.createElement("div");
           el.className = "slot";
@@ -1399,18 +1397,21 @@
           label.textContent = t.name;
           button.append(label);
           button.addEventListener("click", (event) => {
-            if (drag) return;
+            if (consumeGestureClick(event)) {
+              event.preventDefault();
+              return;
+            }
             if (mode === "home") open(i);
+          });
+          button.addEventListener("focus", () => {
+            if (mode !== "home") return;
+            raw = i;
+            render();
+            announceSelection();
           });
           el.append(button);
           slotLayer.append(el);
           return el;
-        });
-        const dots = topics.map(() => {
-          const dot = document.createElement("span");
-          dot.className = "dot";
-          $("dots").append(dot);
-          return dot;
         });
         const activeCard = () => slots[wrap(raw)].firstElementChild;
         function announce(text) {
@@ -1422,22 +1423,25 @@
             t = topics[index];
           announce(`${t.name}, ${index + 1} trên ${topics.length}`);
         }
-        function relativeIndex(index) {
-          return (
-            ((((index - raw + topics.length / 2) % topics.length) +
-              topics.length) %
-              topics.length) -
-            topics.length / 2
-          );
-        }
         function render() {
-          const width = stage.clientWidth || 344,
-            height = stage.clientHeight || 310;
+          const width =
+              stage.clientWidth || Math.max(240, window.innerWidth - 46),
+            height =
+              stage.clientHeight || Math.max(240, window.innerHeight - 150);
           const cardWidth = Math.max(
-            84,
-            Math.min(230, Math.min(width * 0.58, height * 0.64)),
+            54,
+            Math.min(80, width * 0.22, height * 0.145),
           );
           const cardHeight = cardWidth * 1.36;
+          const cardRadius = Math.hypot(cardWidth / 2, cardHeight / 2);
+          const radius = Math.max(
+            0,
+            Math.min(width / 2 - cardRadius - 8, height / 2 - cardRadius - 8) *
+              0.9,
+          );
+          metrics.width = cardWidth;
+          metrics.height = cardHeight;
+          metrics.radius = radius;
           stage.style.setProperty("--card-width", px(cardWidth));
           stage.style.setProperty("--card-height", px(cardHeight));
           stage.style.setProperty(
@@ -1456,29 +1460,45 @@
             "--card-padding",
             px(Math.max(5, cardWidth * 0.035)),
           );
-          metrics.stepX = cardWidth * 0.3;
-          metrics.stepY = cardHeight * 0.47;
+          stage.dataset.cardWidth = String(cardWidth);
+          stage.dataset.cardHeight = String(cardHeight);
+          stage.dataset.fanWidth = String(width);
+          stage.dataset.fanHeight = String(height);
+          stage.dataset.fanRadius = String(radius);
+          if (fanOrigin) {
+            const marginX = radius + cardRadius + 8,
+              marginY = radius + cardRadius + 8;
+            fanOrigin = {
+              x: clamp(fanOrigin.x, marginX, width - marginX),
+              y: clamp(fanOrigin.y, marginY, height - marginY),
+            };
+            stage.dataset.originX = String(fanOrigin.x);
+            stage.dataset.originY = String(fanOrigin.y);
+            stage.style.setProperty("--origin-x", px(fanOrigin.x));
+            stage.style.setProperty("--origin-y", px(fanOrigin.y));
+          }
           const nearest = wrap(raw);
           slots.forEach((el, i) => {
-            const relative = relativeIndex(i),
-              distance = Math.abs(relative),
-              visible = distance < 2.5 ? Math.max(0, 1 - distance * 0.14) : 0;
-            el.style.setProperty("--x", px(-relative * metrics.stepX));
-            el.style.setProperty("--y", px(relative * metrics.stepY));
-            el.style.setProperty("--tilt", `${(relative * 2.4).toFixed(2)}deg`);
+            const angle = -Math.PI / 2 + (i * Math.PI * 2) / topics.length,
+              x = Math.cos(angle) * radius,
+              y = Math.sin(angle) * radius,
+              scale = i === nearest ? 1 : 0.86;
+            el.dataset.index = String(i);
+            el.style.setProperty("--x", px(x));
+            el.style.setProperty("--y", px(y));
+            el.style.setProperty("--reverse-x", px(-x));
+            el.style.setProperty("--reverse-y", px(-y));
             el.style.setProperty(
-              "--scale",
-              Math.max(0.52, 1 - distance * 0.17).toFixed(3),
+              "--tilt",
+              `${(Math.cos(angle) * 4).toFixed(2)}deg`,
             );
-            el.style.setProperty("--visible", visible.toFixed(3));
-            el.style.setProperty(
-              "--layer",
-              String(10 - Math.round(distance * 2)),
-            );
-            el.style.pointerEvents = visible > 0 ? "auto" : "none";
+            el.style.setProperty("--scale", scale.toFixed(3));
+            el.style.setProperty("--visible", "1");
+            el.style.setProperty("--layer", String(i === nearest ? 10 : 2));
+            el.style.pointerEvents = "auto";
             el.classList.toggle("active", i === nearest);
             const button = el.firstElementChild;
-            const interactive = visible > 0 && mode === "home";
+            const interactive = mode === "home";
             button.tabIndex = interactive ? 0 : -1;
             button.setAttribute("aria-hidden", String(!interactive));
           });
@@ -1496,9 +1516,6 @@
             $("selection").setAttribute("aria-label", "Khám phá " + t.name);
             $("count").textContent =
               String(selected + 1).padStart(2, "0") + " / 07";
-            dots.forEach((dot, i) =>
-              dot.classList.toggle("active", i === selected),
-            );
           }
         }
         function showToast(text) {
@@ -1509,56 +1526,6 @@
             () => $("toast").classList.remove("show"),
             2800,
           );
-        }
-
-        function cancelSnap() {
-          if (snapFrame) cancelAnimationFrame(snapFrame);
-          snapFrame = 0;
-        }
-
-        function settleNow(target) {
-          cancelSnap();
-          raw = wrap(target);
-          render();
-          announceSelection();
-        }
-
-        function snapTo(target) {
-          cancelSnap();
-          const goal = Number.isFinite(target) ? target : Math.round(raw);
-          if (reduce || Math.abs(goal - raw) < 0.001) {
-            settleNow(goal);
-            return;
-          }
-          snapFrom = raw;
-          snapGoal = goal;
-          snapDelta = snapGoal - snapFrom;
-          snapStartedAt = performance.now();
-
-          const step = (time) => {
-            const progress = clamp((time - snapStartedAt) / SETTLE_MS, 0, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            raw = snapFrom + snapDelta * eased;
-            render();
-            if (progress < 1) {
-              snapFrame = requestAnimationFrame(step);
-              return;
-            }
-            snapFrame = 0;
-            raw = wrap(snapGoal);
-            render();
-            announceSelection();
-          };
-          snapFrame = requestAnimationFrame(step);
-        }
-
-        function browse(delta) {
-          if (mode !== "home" || drag) return;
-          if (snapFrame) raw = snapGoal;
-          cancelSnap();
-          raw = wrap(raw + delta);
-          render();
-          announceSelection();
         }
 
         function markGestureClick(pointerId) {
@@ -1594,95 +1561,131 @@
           return true;
         }
 
-        function beginCardDrag(event) {
+        function setFanOrigin(clientX, clientY) {
+          const rect = stage.getBoundingClientRect(),
+            width = stage.clientWidth || Math.max(240, window.innerWidth - 46),
+            height =
+              stage.clientHeight || Math.max(240, window.innerHeight - 150);
+          fanOrigin = {
+            x: clientX == null ? width / 2 : clientX - rect.left,
+            y: clientY == null ? height / 2 : clientY - rect.top,
+          };
+          render();
+        }
+
+        function beginFanGesture(event) {
           if (
-            mode !== "home" ||
+            (mode !== "welcome" && mode !== "home") ||
             drag ||
             event.button !== 0 ||
             event.isPrimary === false
           )
             return;
           const card = event.target.closest?.(".card");
-          if (!card) return;
-          cancelSnap();
+          if (mode === "home" && (card || event.target.closest?.("button")))
+            return;
+          if (mode === "welcome") reveal(event);
+          else if (mode === "home") {
+            app.classList.add("fan-interacted");
+            setFanOrigin(event.clientX, event.clientY);
+          } else return;
+          event.preventDefault();
           drag = {
             pointer: event.pointerId,
+            startX: event.clientX,
             startY: event.clientY,
-            lastY: event.clientY,
-            startRaw: raw,
-            lastTime: performance.now(),
-            velocity: 0,
-            samples: 0,
             moved: false,
+            hovered: -1,
           };
+          app.classList.add("fan-selecting");
+          stage.setPointerCapture?.(event.pointerId);
         }
 
-        function moveCardDrag(event) {
+        function cardAtPointer(event) {
+          const rect = stage.getBoundingClientRect(),
+            x = event.clientX - rect.left,
+            y = event.clientY - rect.top;
+          let hit = -1,
+            distance = Infinity;
+          slots.forEach((slot, i) => {
+            const cardX =
+                fanOrigin.x + parseFloat(slot.style.getPropertyValue("--x")),
+              cardY =
+                fanOrigin.y + parseFloat(slot.style.getPropertyValue("--y")),
+              dx = x - cardX,
+              dy = y - cardY,
+              score = dx * dx + dy * dy,
+              within =
+                Math.abs(dx) <= metrics.width * 0.65 &&
+                Math.abs(dy) <= metrics.height * 0.65;
+            if (within && score < distance) {
+              hit = i;
+              distance = score;
+            }
+          });
+          return hit;
+        }
+
+        function moveFanGesture(event) {
           if (!drag || event.pointerId !== drag.pointer) return;
-          const deltaY = event.clientY - drag.startY;
-          if (!drag.moved && Math.abs(deltaY) < DRAG_THRESHOLD_PX) return;
+          const distance = Math.hypot(
+            event.clientX - drag.startX,
+            event.clientY - drag.startY,
+          );
+          if (!drag.moved && distance < DRAG_THRESHOLD_PX) return;
           event.preventDefault();
-          const now = performance.now();
-          const elapsed = now - drag.lastTime;
-          const step = Math.max(1, metrics.stepY);
-          const delta = event.clientY - drag.lastY;
-          let velocity = drag.velocity;
-          if (delta && elapsed > 0) {
-            velocity = clamp(
-              -delta / step / (elapsed / 1000),
-              -MAX_FLICK_SPEED,
-              MAX_FLICK_SPEED,
-            );
+          const hovered = cardAtPointer(event);
+          drag = { ...drag, moved: true, hovered };
+          if (hovered >= 0 && raw !== hovered) {
+            raw = hovered;
+            render();
+            announceSelection();
           }
-          if (!drag.moved) {
-            app.classList.add("dragging");
-            stage.setPointerCapture?.(event.pointerId);
-          }
-          raw = drag.startRaw - deltaY / step;
-          drag = {
-            ...drag,
-            lastY: event.clientY,
-            lastTime: delta ? now : drag.lastTime,
-            velocity,
-            samples: drag.samples + Number(Boolean(delta)),
-            moved: true,
-          };
-          render();
         }
 
-        function endCardDrag(event, cancelled = false) {
+        function endFanGesture(event, cancelled = false) {
           if (!drag || (event && event.pointerId !== drag.pointer)) return;
           const finished = drag;
           drag = null;
-          app.classList.remove("dragging");
-          if (stage.hasPointerCapture?.(finished.pointer)) {
+          app.classList.remove("fan-selecting");
+          if (stage.hasPointerCapture?.(finished.pointer))
             stage.releasePointerCapture(finished.pointer);
-          }
-          if (!finished.moved) return;
-          if (cancelled) {
-            snapTo(Math.round(finished.startRaw));
-            return;
-          }
+          if (cancelled) return;
+          const moved =
+            finished.moved ||
+            (event &&
+              Math.hypot(
+                event.clientX - finished.startX,
+                event.clientY - finished.startY,
+              ) >= DRAG_THRESHOLD_PX);
+          if (!moved) return;
           if (event?.type === "pointerup") markGestureClick(finished.pointer);
-          const flick =
-            finished.samples >= 2 &&
-            performance.now() - finished.lastTime < FLICK_WINDOW_MS &&
-            Math.abs(finished.velocity) >= FLICK_SPEED
-              ? Math.sign(finished.velocity)
-              : 0;
-          const distance = Math.abs(raw - finished.startRaw) * metrics.stepY;
-          const target = flick
-            ? Math.round(finished.startRaw) + flick
-            : distance >= COMMIT_DISTANCE_PX
-              ? Math.round(raw)
-              : Math.round(finished.startRaw);
-          snapTo(target);
+          const hovered =
+            event?.type === "pointerup"
+              ? cardAtPointer(event)
+              : finished.hovered;
+          if (hovered >= 0) {
+            raw = hovered;
+            render();
+            open(hovered);
+          }
         }
 
-        function reveal() {
+        function cancelFanGesture() {
+          if (!drag) return;
+          const pointerId = drag.pointer;
+          drag = null;
+          app.classList.remove("fan-selecting");
+          if (stage.hasPointerCapture?.(pointerId))
+            stage.releasePointerCapture(pointerId);
+        }
+
+        function reveal(event = null) {
           if (mode !== "welcome") return;
-          mode = "deploying";
+          mode = "home";
           app.classList.remove("welcome");
+          app.classList.add("has-cards", "fan-open");
+          if (event) app.classList.add("fan-interacted");
           $("welcome-hint").hidden = true;
           $("title").textContent = "Bạn muốn gì?";
           $("subtitle").textContent = "Đi theo điều khiến bạn tò mò.";
@@ -1692,39 +1695,18 @@
           $("title").classList.add("text-change");
           $("fan-label").textContent = "CHỌN MỘT THẾ GIỚI";
           $("hub-help").innerHTML =
-            "<strong>CHẠM THẺ ĐỂ MỞ</strong> · KÉO LÊN / XUỐNG ĐỂ ĐỔI";
-          hub.setAttribute("aria-label", "Bộ thẻ chủ đề");
+            "<strong>GIỮ · KÉO · THẢ</strong> · KÉO VỀ MỘT THẺ ĐỂ CHỌN";
+          hub.setAttribute("aria-label", "Bộ thẻ chủ đề đã mở");
           slots.forEach((el, i) => {
-            const distance = Math.abs(((i - wrap(raw) + 10.5) % 7) - 3.5);
-            el.style.setProperty(
-              "--delay",
-              (reduce ? 0 : distance * 95) + "ms",
-            );
-            el.style.setProperty("--drift", (i % 2 ? 35 : -35) + "px");
+            el.style.setProperty("--delay", (reduce ? 0 : i * 24) + "ms");
           });
-          app.classList.add("has-cards");
+          setFanOrigin(event?.clientX ?? null, event?.clientY ?? null);
           render();
-          clearTimeout(revealTimer);
-          revealTimer = setTimeout(
-            () => {
-              if (mode !== "deploying") return;
-              mode = "home";
-              render();
-            },
-            reduce ? 15 : 1320,
-          );
+          if (event) $("title").focus({ preventScroll: true });
+          else activeCard().focus({ preventScroll: true });
         }
 
-        hub.addEventListener("pointerdown", (event) => {
-          if (
-            event.button !== 0 ||
-            event.isPrimary === false ||
-            !["welcome"].includes(mode)
-          )
-            return;
-          event.preventDefault();
-          reveal();
-        });
+        app.addEventListener("pointerdown", beginFanGesture);
         hub.addEventListener("click", (event) => {
           event.preventDefault();
           reveal();
@@ -1739,16 +1721,15 @@
         window.addEventListener("pointerdown", clearSuppressedGestureClick, {
           capture: true,
         });
-        stage.addEventListener("pointerdown", beginCardDrag);
-        window.addEventListener("pointermove", moveCardDrag, {
+        window.addEventListener("pointermove", moveFanGesture, {
           passive: false,
         });
-        window.addEventListener("pointerup", (event) => endCardDrag(event));
+        window.addEventListener("pointerup", (event) => endFanGesture(event));
         window.addEventListener("pointercancel", (event) =>
-          endCardDrag(event, true),
+          endFanGesture(event, true),
         );
         stage.addEventListener("lostpointercapture", (event) => {
-          if (event.target === stage) endCardDrag(event, true);
+          if (event.target === stage) endFanGesture(event, true);
         });
         stage.addEventListener(
           "click",
@@ -1760,31 +1741,9 @@
           },
           { capture: true },
         );
-        stage.addEventListener("keydown", (event) => {
-          const directions = {
-            ArrowUp: -1,
-            ArrowLeft: -1,
-            ArrowDown: 1,
-            ArrowRight: 1,
-          };
-          if (!Object.hasOwn(directions, event.key) || event.repeat) return;
-          event.preventDefault();
-          browse(directions[event.key]);
-        });
-        $("previous").addEventListener("click", () => browse(-1));
-        $("next").addEventListener("click", () => browse(1));
         $("selection").addEventListener("click", () => open(wrap(raw)));
         function stopMotion() {
-          const target = snapFrame ? snapGoal : raw;
-          cancelSnap();
-          if (drag) {
-            const start = drag.startRaw;
-            drag = null;
-            raw = wrap(Math.round(start));
-          } else {
-            raw = wrap(target);
-          }
-          app.classList.remove("dragging");
+          cancelFanGesture();
           render();
           announceSelection();
         }
@@ -1842,15 +1801,8 @@
           routeTimer = 0;
           topicView.hidden = true;
           home.hidden = false;
-          app.classList.remove("has-cards", "leaving");
-          void app.offsetWidth;
-          slots.forEach((el, i) =>
-            el.style.setProperty(
-              "--delay",
-              (reduce ? 0 : Math.abs(i - selected) * 55) + "ms",
-            ),
-          );
-          app.classList.add("has-cards");
+          app.classList.remove("leaving");
+          app.classList.add("has-cards", "fan-open");
           mode = "home";
           render();
           document.title = "KryziBooks · Bạn muốn gì?";
@@ -1916,6 +1868,7 @@
         });
         window.addEventListener("resize", () => {
           stopMotion();
+          render();
         });
 
         function startIntro() {
