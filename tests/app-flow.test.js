@@ -8,6 +8,11 @@ const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8"),
   styles = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
 
 test("the first screen is a book cover with a single explicit open action", () => {
+  assert.match(markup, /id="splash"/);
+  assert.match(markup, /id="welcome-screen"/);
+  assert.match(markup, /Chào mừng bạn\./);
+  assert.match(markup, /class="welcome-art"/);
+  assert.match(markup, /id="begin-journey"/);
   assert.match(markup, /<section\s+class="cover-screen"\s+id="cover-screen"/);
   assert.match(markup, /<button\s+class="open-book"\s+id="open-book"/);
   assert.match(markup, /MỞ QUYỂN SÁCH/);
@@ -31,6 +36,8 @@ test("the app has a non-WebGL book fallback and respects reduced motion", () => 
   assert.match(styles, /\.no-webgl \.book-fallback/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
   assert.match(scene, /reducedMotion/);
+  assert.match(main, /window\.location\.protocol === "file:"/);
+  assert.match(main, /window\.location\.protocol === "content:"/);
 });
 
 test("the experience uses block-pixel chapter art and supplies an accessible index", () => {

@@ -26,14 +26,21 @@ Vite tạo app production trong `dist/book-experience/`. Three.js được bundl
 dependency local, không gọi CDN khi chạy. Node.js/Vite chỉ cần ở lúc phát triển
 và build; app sau build là web tĩnh, chưa cần backend hoặc server Node để chạy.
 
+Lệnh build cũng tạo `dist/book-experience/KryziBooks.html`, một file HTML độc
+lập đã inline CSS và JavaScript. Có thể chép riêng file này sang điện thoại và
+mở từ trình xem file Android; ở giao thức `file:` hoặc `content:` app giữ CSS
+book fallback và không cố tải scene Three.js.
+
 ## Trải nghiệm
 
-1. **Bìa sách** — pixel block art, quyển sách 3D có ánh sáng và hạt bụi; nhấn
+1. **Splash và chào mừng** — màn hình khởi động dẫn tới welcome screen minh hoạ;
+   nhấn **BẮT ĐẦU HÀNH TRÌNH** để đi tới trang bìa chính.
+2. **Bìa sách** — pixel block art, quyển sách 3D có ánh sáng và hạt bụi; nhấn
    **MỞ QUYỂN SÁCH** bằng một lần chạm/click hoặc bàn phím.
-2. **Mục lục** — bấm một chương để mở; di chuyển focus để xem trước rồi dùng
+3. **Mục lục** — bấm một chương để mở; di chuyển focus để xem trước rồi dùng
    nút mở chương nếu muốn. Bảy biểu tượng được vẽ bằng pixel SVG. Không có thao
    tác chạm-giữ hay kéo để hiện nội dung.
-3. **Trang chương** — quay về mục lục bằng nút trở lại; các chương hiện là bản
+4. **Trang chương** — quay về mục lục bằng nút trở lại; các chương hiện là bản
    xem trước nội dung. Coming soon được đánh dấu và không mở trang giả.
 
 WebGL thất bại thì dùng hình quyển sách CSS thay thế. Chuyển động tôn trọng

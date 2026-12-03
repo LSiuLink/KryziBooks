@@ -53,9 +53,13 @@ export function mountBookExperience({
   onChapter = () => {},
   onSoundChange = () => {},
   onSfx = () => {},
+  reducedMotion = false,
 }) {
   const window = document.defaultView,
     app = document.getElementById("app"),
+    welcomeScreen = document.getElementById("welcome-screen"),
+    beginButton = document.getElementById("begin-journey"),
+    splash = document.getElementById("splash"),
     coverScreen = document.getElementById("cover-screen"),
     openButton = document.getElementById("open-book"),
     closeButton = document.getElementById("close-book"),
@@ -124,6 +128,7 @@ export function mountBookExperience({
 
   function setBookOpen(value, { focus = false } = {}) {
     opened = value;
+    if (value) welcomeScreen.hidden = true;
     pages.hidden = !value;
     coverScreen.hidden = value;
     openButton.setAttribute("aria-expanded", String(value));
@@ -136,6 +141,12 @@ export function mountBookExperience({
       onBookClose();
       if (focus) openButton.focus();
     }
+  }
+
+  function beginJourney() {
+    welcomeScreen.hidden = true;
+    coverScreen.hidden = false;
+    openButton.focus({ preventScroll: true });
   }
 
   function enterChapter(
@@ -211,6 +222,16 @@ export function mountBookExperience({
   }
 
   renderPreview(selectedId);
+  beginButton.addEventListener("click", beginJourney);
+  const splashTimer = window.setTimeout(
+    () => {
+      splash.classList.add("out");
+      window.setTimeout(() => {
+        splash.hidden = true;
+      }, 620);
+    },
+    reducedMotion ? 250 : 1050,
+  );
   document
     .getElementById("fallback-art")
     .replaceChildren(
@@ -250,11 +271,14 @@ export function mountBookExperience({
 
   const initialChapter = window.location.hash.slice(1);
   if (CHAPTERS.some((item) => item.id === initialChapter && !item.comingSoon)) {
+    window.clearTimeout(splashTimer);
+    splash.hidden = true;
     setBookOpen(true);
     enterChapter(initialChapter, { writeHistory: false, focus: false });
   }
 
   return {
+    beginJourney,
     openBook: () => setBookOpen(true),
     enterChapter,
     returnToPages,

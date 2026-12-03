@@ -73,11 +73,17 @@ mountBookExperience({
   onChapter: () => {},
   onSoundChange: (enabled) => sound.setEnabled(enabled),
   onSfx: (kind) => sound.play(kind),
+  reducedMotion,
 });
 
 document.documentElement.classList.add("ready");
 
 async function loadBookScene() {
+  if (
+    window.location.protocol === "file:" ||
+    window.location.protocol === "content:"
+  )
+    return;
   try {
     const { createBookScene } = await import("./scene.js"),
       nextScene = createBookScene(document.getElementById("book-world"), {
