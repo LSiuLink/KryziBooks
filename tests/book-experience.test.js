@@ -55,6 +55,20 @@ test("holding the open-book control does not reveal the chapter pages", (t) => {
   );
 });
 
+test("the welcome journey leads to the book cover and keeps the intro graphics available", (t) => {
+  const { document } = boot(t),
+    welcome = document.getElementById("welcome-screen"),
+    cover = document.getElementById("cover-screen");
+
+  assert.equal(welcome.hidden, false);
+  assert.equal(cover.hidden, true);
+  document.getElementById("begin-journey").focus();
+  document.getElementById("begin-journey").click();
+  assert.equal(welcome.hidden, true);
+  assert.equal(cover.hidden, false);
+  assert.equal(document.activeElement.id, "open-book");
+});
+
 test("an explicit activation opens the book and reveals its pixel chapter index", (t) => {
   const { document } = boot(t),
     openBook = document.getElementById("open-book");
