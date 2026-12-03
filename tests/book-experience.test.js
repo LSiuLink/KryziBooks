@@ -28,7 +28,13 @@ function boot(t) {
       onSoundChange: (enabled) => soundStates.push(enabled),
       reducedMotion: true,
     });
-  return { window, document: window.document, experience, selected, soundStates };
+  return {
+    window,
+    document: window.document,
+    experience,
+    selected,
+    soundStates,
+  };
 }
 
 test("holding the open-book control does not reveal the chapter pages", (t) => {
@@ -43,7 +49,10 @@ test("holding the open-book control does not reveal the chapter pages", (t) => {
     }),
   );
   assert.equal(document.getElementById("book-pages").hidden, true);
-  assert.equal(document.getElementById("app").classList.contains("book-open"), false);
+  assert.equal(
+    document.getElementById("app").classList.contains("book-open"),
+    false,
+  );
 });
 
 test("an explicit activation opens the book and reveals its pixel chapter index", (t) => {
@@ -65,6 +74,67 @@ test("chapter pages open from a single click and remain available to keyboard us
   assert.deepEqual(selected, ["game"]);
 });
 
+test("focus previews a chapter without routing until the reader activates it", (t) => {
+  const { document, selected } = boot(t),
+    game = document.querySelector('[data-chapter="game"]');
+  document.getElementById("open-book").click();
+  game.focus();
+  assert.equal(document.getElementById("preview-title").textContent, "Game");
+  assert.deepEqual(selected, []);
+  document.getElementById("enter-chapter").click();
+  assert.deepEqual(selected, ["game"]);
+});
+
+test("the back control returns to the open book and restores focus to the chapter", (t) => {
+  const { window, document } = boot(t),
+    game = document.querySelector('[data-chapter="game"]');
+  document.getElementById("open-book").click();
+  game.click();
+  assert.equal(document.getElementById("chapter-screen").hidden, false);
+  assert.equal(window.location.hash, "#game");
+  document.getElementById("back-book").click();
+  assert.equal(document.getElementById("chapter-screen").hidden, true);
+  assert.equal(document.getElementById("book-pages").hidden, false);
+  assert.equal(window.location.hash, "#book");
+  assert.equal(document.activeElement, game);
+});
+
+test("coming-soon chapter remains in the book and cannot route to a placeholder", (t) => {
+  const { window, document, selected } = boot(t),
+    soon = document.querySelector('[data-chapter="soon"]');
+  document.getElementById("open-book").click();
+  soon.click();
+  assert.equal(document.getElementById("chapter-screen").hidden, true);
+  assert.equal(document.getElementById("enter-chapter").disabled, true);
+  assert.match(
+    document.getElementById("toast").textContent,
+    /đang được chuẩn bị/,
+  );
+  assert.equal(window.location.hash, "");
+  assert.deepEqual(selected, []);
+});
+
+test("a chapter in the URL opens directly to that chapter when the book mounts", (t) => {
+  const window = new Window({
+    url: "https://kryzi.test/#music",
+    settings: {
+      enableJavaScriptEvaluation: true,
+      disableJavaScriptFileLoading: true,
+      disableCSSFileLoading: true,
+      suppressInsecureJavaScriptEnvironmentWarning: true,
+    },
+  });
+  t.after(async () => window.happyDOM.abort());
+  window.document.write(markup);
+  mountBookExperience({ document: window.document });
+  assert.equal(window.document.getElementById("book-pages").hidden, true);
+  assert.equal(window.document.getElementById("chapter-screen").hidden, false);
+  assert.equal(
+    window.document.getElementById("chapter-title").textContent,
+    "Music",
+  );
+});
+
 test("sound is opt-in and the sound button exposes its state", (t) => {
   const { document, soundStates } = boot(t),
     soundButton = document.getElementById("sound-toggle");
@@ -78,6 +148,9 @@ test("sound is opt-in and the sound button exposes its state", (t) => {
 });
 
 test("the application entrypoint loads its local bundled module, not a CDN", () => {
-  assert.match(markup, /<script\s+type="module"\s+src="\/src\/main\.js"><\/script>/);
+  assert.match(
+    markup,
+    /<script\s+type="module"\s+src="\/src\/main\.js"><\/script>/,
+  );
   assert.doesNotMatch(markup, /https:\/\/[^"']+\.(?:js|mjs)(?:["'?])/i);
 });

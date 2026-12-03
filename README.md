@@ -1,58 +1,56 @@
 # KryziBooks
 
-Bản web ưu tiên điện thoại dọc, hướng tới đóng gói APK Android.
+Một quyển sách pixel-art mở ra những thế giới mới — bìa sách và hiệu ứng chiều
+sâu dựng bằng Three.js, nội dung chương vẫn đọc được nếu WebGL không hỗ trợ.
 
-Repo public: https://github.com/LSiuLink/KryziBooks
+## Chạy local
 
-## Mở app
-
-`index.html` là **một file duy nhất** chứa toàn bộ CSS, JavaScript và hình vẽ
-SVG. Không cần mạng, không cần font ngoài, không cần bước build:
+Yêu cầu Node.js 20.19+ hoặc 22.12+ và pnpm 12.22.0.
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Mở `http://127.0.0.1:4173`, hoặc mở thẳng `index.html` trong trình duyệt.
+Mở URL Vite in ra trên terminal. Âm thanh mặc định tắt; bật bằng nút **ÂM
+THANH**. Âm thanh được tổng hợp ngay trong trình duyệt, không tải file âm thanh.
 
-## Luồng màn hình
+## Build bản tĩnh
 
-1. **Tải app** — tự chạy splash sách/ngôi sao/KryziBooks và câu
-   “Mỗi trang sách, một hành trình.”.
-2. **Chào mừng có đồ họa** — lời chào, sách/vòng thiên văn và hướng dẫn chạm.
-   Chạm hoặc nhấn phím trên màn chào để mở quạt chủ đề tại điểm chạm.
-3. **Quạt chủ đề** — tiêu đề “Bạn muốn gì?”, bảy thẻ tỏa quanh điểm chạm; thẻ
-   được kéo tới sẽ sáng lên. Thả tay để mở chủ đề; chạm thẻ hoặc dùng bàn phím
-   cũng mở được. Quạt tự dịch vào trong khi chạm sát mép màn hình.
-4. **Trang chương** — mỗi chủ đề có trang riêng, nút quay lại quạt chủ đề.
-   Nội dung bên trong đang được chuẩn bị.
+```sh
+pnpm build
+pnpm preview
+```
 
-Các chương: **AI · Code · Game · Education · Music · Ẩm thực · Coming soon**.
-Coming soon chỉ báo sắp ra mắt và giữ người dùng ở bộ thẻ.
+Vite tạo app production trong `dist/book-experience/`. Three.js được bundle từ
+dependency local, không gọi CDN khi chạy. Node.js/Vite chỉ cần ở lúc phát triển
+và build; app sau build là web tĩnh, chưa cần backend hoặc server Node để chạy.
 
-Toàn bộ hình vẽ là SVG tự tạo; không dùng asset của bên thứ ba.
-Trang bắt đầu ở 1×, không cho thu nhỏ dưới 1×, vẫn cho phóng to. Tài liệu không
-cuộn dọc; bố cục dùng chiều cao viewport và chia hai cột khi điện thoại nằm ngang.
+## Trải nghiệm
+
+1. **Bìa sách** — pixel block art, quyển sách 3D có ánh sáng và hạt bụi; nhấn
+   **MỞ QUYỂN SÁCH** bằng một lần chạm/click hoặc bàn phím.
+2. **Mục lục** — bấm một chương để mở; di chuyển focus để xem trước rồi dùng
+   nút mở chương nếu muốn. Bảy biểu tượng được vẽ bằng pixel SVG. Không có thao
+   tác chạm-giữ hay kéo để hiện nội dung.
+3. **Trang chương** — quay về mục lục bằng nút trở lại; các chương hiện là bản
+   xem trước nội dung. Coming soon được đánh dấu và không mở trang giả.
+
+WebGL thất bại thì dùng hình quyển sách CSS thay thế. Chuyển động tôn trọng
+`prefers-reduced-motion`; chapter buttons, focus và thông báo trạng thái hỗ trợ
+bàn phím/trình đọc màn hình. Giao diện giữ layout khi xoay ngang và điện thoại
+hẹp.
 
 ## Kiểm tra
 
 ```sh
-node --test tests/*.test.js
+pnpm test
+pnpm run format:check
+pnpm build
 ```
 
-35 kiểm thử DOM với đồng hồ giả lập xác nhận splash → welcome → quạt chủ đề,
-chạm/thả trung tính, kéo/thả chọn thẻ, giới hạn mép, hủy gesture, ownership pointer,
-bàn phím, điều hướng, quay lại, Coming soon và click tổng hợp sau thao tác kéo.
-Kiểm thử dùng `happy-dom`, không thay thế kiểm tra render/pointer capture thật
-trên điện thoại. Chi tiết RED/GREEN và giới hạn:
-`docs/touch-fan-selection.tdd.md`.
-
-## Cấu trúc
-
-- `index.html` — toàn bộ ứng dụng trong một file.
-- `tests/app-flow.test.js` — kiểm thử luồng chính.
-- `archive/fan-selector/` — bản thử nghiệm cũ của hướng cánh quạt,
-  giữ lại để tham khảo. Có README/STATUS riêng trong
-  thư mục đó.
-- `docs/recovered-version.md` — nguồn gốc bản đang dùng và lý do khôi phục.
-- `STATUS.md` — trạng thái và bước tiếp theo.
+Test hiện dùng `node:test` và `happy-dom` để kiểm tra tương tác sách, chương,
+focus, đường dẫn, âm thanh opt-in, fallback và hợp đồng build. Chúng không thay
+thế việc xem render WebGL, VFX/SFX và bố cục trên trình duyệt/điện thoại thật.
+Xem [`docs/pixel-book.tdd.md`](docs/pixel-book.tdd.md) để biết chi tiết RED/GREEN
+và các giới hạn còn lại.

@@ -1,5 +1,8 @@
 # TDD evidence: touch-led topic fan
 
+> Historical evidence for the superseded touch-fan interaction. The current
+> book experience is documented in [`pixel-book.tdd.md`](pixel-book.tdd.md).
+
 **Date:** 2026-12-02
 **Source:** User request to replace carousel selection with a touch-anchored fan: touch the welcome screen, drag toward a highlighted topic, and release to choose.
 **Scope:** `index.html`, `tests/app-flow.test.js`, `README.md`, `STATUS.md`, and
